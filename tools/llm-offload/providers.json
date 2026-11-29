@@ -1,0 +1,22 @@
+{
+  "_note": "Free-tier providers from awesome-free-llm-apis data.json (2026-11-15). key = env var(s) needed; null = works keyless. Order = try order. Models are tried in order per provider.",
+  "providers": [
+    {"name":"groq","style":"openai","base":"https://api.groq.com/openai/v1","key":"GROQ_API_KEY","models":["openai/gpt-oss-120b","qwen/qwen3.8-27b"],"signup":"https://console.groq.com/keys"},
+    {"name":"gemini","style":"openai","base":"https://generativelanguage.googleapis.com/v1beta/openai","key":"GEMINI_API_KEY","models":["gemini-3.5-flash-lite","gemini-2.5-flash","gemini-2.5-flash-lite"],"signup":"https://aistudio.google.com/app/apikey","ctx":1000000},
+    {"name":"openrouter","style":"openai","base":"https://openrouter.ai/api/v1","key":"OPENROUTER_API_KEY","models":["openrouter/free","google/gemma-4-26b-a4b-it:free"],"signup":"https://openrouter.ai/keys"},
+    {"name":"cohere","style":"cohere","base":"https://api.cohere.com/v2","key":"COHERE_API_KEY","models":["command-a-03-2025","command-r-plus-08-2024"],"signup":"https://dashboard.cohere.com/api-keys"},
+    {"name":"axforge","style":"openai","base":"https://api.axforge.ai/v1","key":"AXFORGE_API_KEY","models":["qwen3.8-27b"],"signup":"https://console.axforge.ai/"},
+    {"name":"nvidia","style":"openai","base":"https://integrate.api.nvidia.com/v1","key":"NVIDIA_API_KEY","models":["nvidia/nemotron-3-ultra-550b-a55b"],"signup":"https://build.nvidia.com/explore/discover"},
+    {"name":"cloudflare","style":"cloudflare","base":"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/v1","key":"CF_API_TOKEN","extra_env":["CF_ACCOUNT_ID"],"models":["@cf/meta/llama-3.3-70b-instruct-fp8-fast"],"signup":"https://dash.cloudflare.com/profile/api-tokens"},
+    {"name":"zai","style":"openai","base":"https://api.z.ai/api/paas/v4","key":"ZAI_API_KEY","models":["glm-4.7-flash"],"signup":"https://open.bigmodel.cn/usercenter/apikeys"},
+    {"name":"gonka","style":"openai","base":"https://proxy.gonkabroker.com/v1","key":"GONKA_API_KEY","models":["MiniMaxAI/MiniMax-M2.7"],"signup":"https://app.gonkabroker.com/signup","note":"phone verification"},
+    {"name":"runcrate","style":"openai","base":"https://api.runcrate.ai/v1","key":"RUNCRATE_API_KEY","models":["deepseek-ai/DeepSeek-V4.1-Flash"],"signup":"https://www.runcrate.ai/dashboard/api-keys","note":"GitHub sign-in, account >=30 days"},
+    {"name":"aion","style":"openai","base":"https://api.aionlabs.ai/v1","key":"AION_API_KEY","models":["aion-labs/aion-3.0-mini"],"signup":"https://www.aionlabs.ai/app/api-keys/","note":"card verification, never charged; 20K tokens/day, roleplay-tuned (last resort)"},
+    {"name":"modelscope","style":"openai","base":"https://api-inference.modelscope.cn/v1","key":"MODELSCOPE_API_KEY","models":["Qwen/Qwen3.5-35B-A3B"],"signup":"https://modelscope.cn/my/myaccesstoken","note":"Alibaba Cloud real-name verification; list says untestable outside China"},
+    {"name":"siliconflow","style":"openai","base":"https://api.siliconflow.cn/v1","key":"SILICONFLOW_API_KEY","models":["tencent/Hunyuan-MT-7B"],"signup":"https://cloud.siliconflow.cn/account/ak","note":"real-name verification; mostly translation model, skipped by default"},
+    {"name":"kilo","style":"openai","base":"https://api.kilo.ai/api/gateway","key":null,"models":["kilo-auto/free"],"signup":null,"note":"keyless, 200 req/h/IP, may log prompts"},
+    {"name":"llm7","style":"openai","base":"https://api.llm7.io/v1","key":null,"models":["gpt-oss:20b"],"signup":null,"note":"keyless, undocumented, may end"},
+    {"name":"ovh","style":"openai","base":"https://oai.endpoints.kepler.ai.cloud.ovh.net/v1","key":null,"models":["Qwen3.5-397B-A17B"],"signup":null,"note":"keyless, 2 RPM/IP/model, EU"}
+  ],
+  "skip_by_default": ["siliconflow","modelscope","aion"]
+}
