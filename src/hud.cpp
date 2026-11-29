@@ -4400,8 +4400,9 @@ Action drawPhone(ImDrawList* d, int* index) {
     if (g_phoneLocked.load() && call.mode == 0) {
         // The lock screen (user 2026-11-26 20:02Z, as a real phone's): over the phone's own wallpaper (its theme), the
         // game's time large at the top and the day under it, the newest notifications as a preview feed, and a lock
-        // with "Swipe up to unlock" at the bottom. Everything follows a swipe up; let go past a quarter of the screen
-        // and it unlocks (a shorter one springs back). Presses do nothing here.
+        // with "Swipe up to unlock" near the bottom, under it the game's speed buttons (user 2026-11-29 20:25Z: pause,
+        // 1, 2, 3 as on the HUD's TimeControls). Everything follows a swipe up; let go past a quarter of the screen
+        // and it unlocks (a shorter one springs back). Only the speed buttons take presses here.
         const float lift = swiping && !drag.horizontal ? std::max(0.0f, -rawDy) : 0.0f;
         if (swipeEnded && !drag.horizontal && -rawDy > 90) {
             g_phoneLocked = false;
@@ -4456,7 +4457,7 @@ Action drawPhone(ImDrawList* d, int* index) {
                 const float th = title.empty() ? 0 : g_title->CalcTextSizeA(24, FLT_MAX, wrap, title.c_str()).y / S;
                 const float xh = text.empty() ? 0 : g_text->CalcTextSizeA(22, FLT_MAX, wrap, text.c_str()).y / S;
                 const float h = std::max(pic + 2 * pad, th + xh + 2 * pad + 2);
-                if (y + h > 292) break;
+                if (y + h > 262) break;
                 d->AddRectFilled(lat(left, y), lat(right, y + h), IM_COL32(255, 255, 255, alpha(60)), 8 * S);
                 d->AddRect(lat(left, y), lat(right, y + h), IM_COL32(255, 255, 255, alpha(70)), 8 * S, 0, 0.8f * S);
                 if (n->picture) {
@@ -4482,7 +4483,7 @@ Action drawPhone(ImDrawList* d, int* index) {
         // The lock and "Swipe up to unlock", gently rising and falling as a hint.
         {
             const float bob = 1.5f * std::sin(static_cast<float>(GetTickCount64() % 2000) / 2000.0f * 6.2831853f);
-            const ImVec2 c = lat(115, 340 + bob);
+            const ImVec2 c = lat(115, 298 + bob);
             const float u = S;
             d->AddRectFilled({c.x - 7 * u, c.y - 2 * u}, {c.x + 7 * u, c.y + 9 * u}, kText, 2 * u);
             d->PathArcTo({c.x, c.y - 2 * u}, 4.6f * u, 3.14159265f, 2 * 3.14159265f, 16);
@@ -4490,7 +4491,28 @@ Action drawPhone(ImDrawList* d, int* index) {
             d->AddLine({c.x - 4.6f * u, c.y - 2 * u}, {c.x - 4.6f * u, c.y - 1 * u}, kText, 2 * u);
             d->AddLine({c.x + 4.6f * u, c.y - 2 * u}, {c.x + 4.6f * u, c.y - 1 * u}, kText, 2 * u);
             d->AddCircleFilled({c.x, c.y + 3 * u}, 1.4f * u, IM_COL32(40, 40, 40, alpha(255)));
-            centred(g_text, 26, 362 + bob, kSoft, "Swipe up to unlock");
+            centred(g_text, 26, 320 + bob, kSoft, "Swipe up to unlock");
+        }
+        // The speed buttons: the game's TimeControls pictures (as the wrist's drawWatch), the running speed in its
+        // selected picture, the one pointed at with the game's over picture and green disc; on a dark pill.
+        {
+            const int speed = g_speed.load();
+            const int lit = speed == 0 ? 0 : speed == 5 ? 3 : speed >= 1 && speed <= 3 ? speed : 1;
+            static const art::Piece* const kUp[4] = {&art::kPauseUp, &art::kOneUp, &art::kTwoUp, &art::kThreeUp};
+            static const art::Piece* const kOver[4] = {&art::kPauseOver, &art::kOneOver, &art::kTwoOver, &art::kThreeOver};
+            static const art::Piece* const kOn[4] = {&art::kPauseOn, &art::kOneOn, &art::kTwoOn, &art::kThreeOn};
+            const float by = 364, gap = 40, br = 18;
+            d->AddRectFilled(lat(115 - 2 * gap, by - br - 2), lat(115 + 2 * gap, by + br + 2), IM_COL32(0, 0, 0, alpha(90)), (br + 2) * S);
+            for (int i = 0; i < 4; ++i) {
+                const float x = 115 + gap * (i - 1.5f);
+                bool over = false;
+                if (button(lat(x - br, by - br), lat(x + br, by + br), &over) && fade > 0.9f)
+                    action = i == 0 ? kPausePressed : static_cast<Action>(kSpeed1 + i - 1);
+                const ImVec2 c = lat(x, by);
+                const float k = 2 * br * S / std::max(1, kUp[i]->h);  // the button fills its circle
+                if (over && i != lit) piece(d, art::kHoverDisc, c, k * 0.85f);
+                piece(d, i == lit ? *kOn[i] : over ? *kOver[i] : *kUp[i], c, k);
+            }
         }
         {
             std::lock_guard<std::mutex> lock(g_itemMutex);
