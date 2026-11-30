@@ -231,7 +231,7 @@ struct Config {
     // about its height), degrees, after it is placed facing out.
     float wristScale = 1;          // [wrist] scale: every element's size times this
     float wristUiHeight = 1440;    // the game window's height: how big the UI is drawn (its pieces are found by it)
-    bool wristTime = true;         // the clock and speed buttons, inside your left wrist
+    bool wristTime = false;        // the clock and speed buttons, inside your left wrist (off by default: the phone's lock screen has them)
     float wristTimePos[3] = {0.06f, 0, 0.035f}, wristTimeTurn[3] = {}, wristTimeAround = 0, wristTimeSize = 0.09f;
     bool wristBuild = true;        // the round build/buy button, on your left wrist
     float wristBuildPos[3] = {0.03f, 0, 0.028f}, wristBuildTurn[3] = {}, wristBuildAround = 90, wristBuildSize = 0.04f;
@@ -429,6 +429,7 @@ struct Config {
     bool phonePopupBuzz = true;   // the controllers buzz like a phone when the game shows a popup
     bool phoneLock = true;        // the phone wakes on its lock screen (swipe up to unlock)
     float phoneLockGrace = 10;    // seconds after the screen went off in which waking skips the lock screen
+    int phoneClock24 = 0;         // the phone's clocks: 0 12-hour (AM/PM), 1 24-hour
     float phoneWidth = 0.102f;    // our phone's size, metres
     float phoneHeight = 0.190f;
     float phoneBezel = 0.004f;    // the dark border around its screen, metres

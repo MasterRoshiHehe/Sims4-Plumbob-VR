@@ -1161,6 +1161,7 @@ static void drawHud(ID3D11Texture2D* backbuffer) {
     f.stickScroll = g_stickScrollNow;
     f.swipeStart = g_config.phoneSwipeStart;
     f.swipeSpeed = g_config.phoneSwipeSpeed;
+    f.clock24 = g_config.phoneClock24 != 0;
     f.phoneText = g_config.phoneTextSize <= 0 ? 1.0f : g_config.phoneTextSize == 1 ? 1.2f : 1.4f;
     // The phone's screen waits covered for Options' menu, and just after it comes out for its wallpaper.
     f.phoneWait = (g_phoneOptions && !g_optionsShown) ||

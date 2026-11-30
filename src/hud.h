@@ -330,6 +330,7 @@ struct Frame {
     bool phone = false;      // the game's phone menu (kPhone)
     float stickScroll = 0;   // the right stick's scroll of the phone's lists: game pixels a second, signed (down = more); 0 none
     float swipeStart = 6, swipeSpeed = 1;  // the phone's swipe threshold (game pixels) and how far lists follow it
+    bool clock24 = false;  // the phone's clocks in 24-hour time ([phone] clock_24)
     float phoneText = 1;     // the phone's text size ([phone] text_size)
     bool phoneWait = false;  // something the phone's screen needs is still coming (the wallpaper, Options' menu): it waits covered
     bool balloons = false;

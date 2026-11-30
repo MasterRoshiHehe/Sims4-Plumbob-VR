@@ -537,6 +537,7 @@ int stickSteps(float stepPx, float& rem) {
     return n;
 }
 float g_swipeStart = 6, g_swipeSpeed = 1;
+bool g_clock24 = false;  // the phone's clocks in 24-hour time (Frame.clock24)
 float g_stickScroll = 0;  // Frame.stickScroll
 float g_phoneText = 1;          // the phone's text size (Frame.phoneText)
 std::vector<uint64_t> g_phonePreload;  // every picture the phone can show (apps, colours, notifications), read ahead (g_itemMutex)
@@ -2332,8 +2333,11 @@ void drawPhoneClock(ImDrawList* d, const Rect& r, bool home) {
     if (hour < 0) return;
     static const char* const kDays[7] = {"Sun.", "Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat."};
     char text[24];
-    std::snprintf(text, sizeof text, "%s %d:%02d %s", kDays[(g_day.load() % 7 + 7) % 7], hour % 12 == 0 ? 12 : hour % 12, minute,
-                  hour < 12 ? "AM" : "PM");
+    if (g_clock24)
+        std::snprintf(text, sizeof text, "%s %d:%02d", kDays[(g_day.load() % 7 + 7) % 7], hour, minute);
+    else
+        std::snprintf(text, sizeof text, "%s %d:%02d %s", kDays[(g_day.load() % 7 + 7) % 7], hour % 12 == 0 ? 12 : hour % 12, minute,
+                      hour < 12 ? "AM" : "PM");
     const float size = home ? 30.0f : 19.0f, y = home ? 20.5f : 6.0f;
     ImVec2 ts = g_title->CalcTextSizeA(size, FLT_MAX, 0, text);
     shadowText(d, g_title, size, {r.x + 115 * S - ts.x / 2, r.y + y * S - ts.y / 2}, kWhite, text);
@@ -4426,18 +4430,29 @@ Action drawPhone(ImDrawList* d, int* index) {
         const int hour = g_hour.load(), minute = g_minute.load();
         if (hour >= 0) {
             // The game's time (the phone's clock, controls.py _report_clock): live, as it runs.
+            // 12-hour: AM/PM small at the right of the numbers (user 2026-11-30 22:05Z), the numbers still centred;
+            // 24-hour ([phone] clock_24): the numbers alone.
             char time[16];
-            std::snprintf(time, sizeof time, "%d:%02d", hour % 12 == 0 ? 12 : hour % 12, minute);
+            if (g_clock24) std::snprintf(time, sizeof time, "%d:%02d", hour, minute);
+            else std::snprintf(time, sizeof time, "%d:%02d", hour % 12 == 0 ? 12 : hour % 12, minute);
             centred(g_title, 150, 46, kText, time);
+            if (!g_clock24) {
+                const char* ampm = hour < 12 ? "AM" : "PM";
+                const ImVec2 ts = g_title->CalcTextSizeA(150, FLT_MAX, 0, time), ms = g_title->CalcTextSizeA(40, FLT_MAX, 0, ampm);
+                const ImVec2 c = lat(115, 46);
+                const ImVec2 at2{c.x + ts.x / 2 + 6, c.y + ts.y * 0.28f - ms.y};
+                d->AddText(g_title, 40, {at2.x + 2, at2.y + 2}, IM_COL32(0, 0, 0, alpha(110)), ampm);
+                d->AddText(g_title, 40, at2, kText, ampm);
+            }
             static const char* const kDays[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
             static const char* const kSeasons[4] = {"Summer", "Fall", "Winter", "Spring"};
             char date[64];
             const SimWeather& w = g_sim.weather;
             const char* day = kDays[(g_day.load() % 7 + 7) % 7];
             if (w.sent && w.season >= 0 && w.season < 4 && w.day > 0)
-                std::snprintf(date, sizeof date, "%s %s  \xc2\xb7  %s, day %d", day, hour < 12 ? "AM" : "PM", kSeasons[w.season], w.day);
+                std::snprintf(date, sizeof date, "%s  \xc2\xb7  %s, day %d", day, kSeasons[w.season], w.day);
             else
-                std::snprintf(date, sizeof date, "%s %s", day, hour < 12 ? "AM" : "PM");
+                std::snprintf(date, sizeof date, "%s", day);
             centred(g_text, 30, 82, kSoft, date);
         }
         // The notification preview: the newest few, unread first, each a frosted card with its picture and title.
@@ -4457,7 +4472,7 @@ Action drawPhone(ImDrawList* d, int* index) {
                 const float th = title.empty() ? 0 : g_title->CalcTextSizeA(24, FLT_MAX, wrap, title.c_str()).y / S;
                 const float xh = text.empty() ? 0 : g_text->CalcTextSizeA(22, FLT_MAX, wrap, text.c_str()).y / S;
                 const float h = std::max(pic + 2 * pad, th + xh + 2 * pad + 2);
-                if (y + h > 262) break;
+                if (y + h > 280) break;
                 d->AddRectFilled(lat(left, y), lat(right, y + h), IM_COL32(255, 255, 255, alpha(60)), 8 * S);
                 d->AddRect(lat(left, y), lat(right, y + h), IM_COL32(255, 255, 255, alpha(70)), 8 * S, 0, 0.8f * S);
                 if (n->picture) {
@@ -4483,7 +4498,7 @@ Action drawPhone(ImDrawList* d, int* index) {
         // The lock and "Swipe up to unlock", gently rising and falling as a hint.
         {
             const float bob = 1.5f * std::sin(static_cast<float>(GetTickCount64() % 2000) / 2000.0f * 6.2831853f);
-            const ImVec2 c = lat(115, 298 + bob);
+            const ImVec2 c = lat(115, 306 + bob);
             const float u = S;
             d->AddRectFilled({c.x - 7 * u, c.y - 2 * u}, {c.x + 7 * u, c.y + 9 * u}, kText, 2 * u);
             d->PathArcTo({c.x, c.y - 2 * u}, 4.6f * u, 3.14159265f, 2 * 3.14159265f, 16);
@@ -4491,7 +4506,7 @@ Action drawPhone(ImDrawList* d, int* index) {
             d->AddLine({c.x - 4.6f * u, c.y - 2 * u}, {c.x - 4.6f * u, c.y - 1 * u}, kText, 2 * u);
             d->AddLine({c.x + 4.6f * u, c.y - 2 * u}, {c.x + 4.6f * u, c.y - 1 * u}, kText, 2 * u);
             d->AddCircleFilled({c.x, c.y + 3 * u}, 1.4f * u, IM_COL32(40, 40, 40, alpha(255)));
-            centred(g_text, 26, 320 + bob, kSoft, "Swipe up to unlock");
+            centred(g_text, 26, 328 + bob, kSoft, "Swipe up to unlock");
         }
         // The speed buttons: the game's TimeControls pictures (as the wrist's drawWatch), the running speed in its
         // selected picture, the one pointed at with the game's over picture and green disc; on a dark pill.
@@ -4501,12 +4516,16 @@ Action drawPhone(ImDrawList* d, int* index) {
             static const art::Piece* const kUp[4] = {&art::kPauseUp, &art::kOneUp, &art::kTwoUp, &art::kThreeUp};
             static const art::Piece* const kOver[4] = {&art::kPauseOver, &art::kOneOver, &art::kTwoOver, &art::kThreeOver};
             static const art::Piece* const kOn[4] = {&art::kPauseOn, &art::kOneOn, &art::kTwoOn, &art::kThreeOn};
-            const float by = 364, gap = 40, br = 18;
-            d->AddRectFilled(lat(115 - 2 * gap, by - br - 2), lat(115 + 2 * gap, by + br + 2), IM_COL32(0, 0, 0, alpha(90)), (br + 2) * S);
+            // Smaller with room between them (user 2026-11-30 22:05Z), wholly in the footer (under y 356): the phone's
+            // button rule cut anything reaching into the footer at its top, so before only their upper part took the
+            // laser and its hover flickered on and off along that edge. Each one takes presses over its whole share
+            // of the pill, edge to edge, so the laser never falls into a gap between two of them either.
+            const float by = 376, gap = 40, br = 14, top = 358, bottom = 394;
+            d->AddRectFilled(lat(115 - 2 * gap, top), lat(115 + 2 * gap, bottom), IM_COL32(0, 0, 0, alpha(90)), (bottom - top) / 2 * S);
             for (int i = 0; i < 4; ++i) {
                 const float x = 115 + gap * (i - 1.5f);
                 bool over = false;
-                if (button(lat(x - br, by - br), lat(x + br, by + br), &over) && fade > 0.9f)
+                if (button(lat(x - gap / 2 + 0.2f, top), lat(x + gap / 2 - 0.2f, bottom), &over) && fade > 0.9f)
                     action = i == 0 ? kPausePressed : static_cast<Action>(kSpeed1 + i - 1);
                 const ImVec2 c = lat(x, by);
                 const float k = 2 * br * S / std::max(1, kUp[i]->h);  // the button fills its circle
@@ -7019,7 +7038,7 @@ Action render(ID3D11Device* device, ID3D11DeviceContext* context, const Frame& f
     g_drawContext = context;
     const bool phoneShown = f.phone && g_phoneList && g_coverList;
     g_phoneText = f.phoneText;
-    g_stickScroll = f.stickScroll, g_swipeStart = f.swipeStart, g_swipeSpeed = f.swipeSpeed;
+    g_stickScroll = f.stickScroll, g_swipeStart = f.swipeStart, g_swipeSpeed = f.swipeSpeed, g_clock24 = f.clock24;
     if (phoneShown) take(drawPhoneScreen(f.phoneWait, io.DeltaTime, index));
     resolvePie();
     if (f.pie && g_pieMenu.valid) take(drawPie(index));
