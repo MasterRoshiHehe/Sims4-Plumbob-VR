@@ -60,6 +60,7 @@ void s4vr_set_popup(int open);
 void s4vr_set_call(int on);
 void s4vr_set_paused(int paused);
 void s4vr_set_clock(int hour, int minute, int day, int speed);
+void s4vr_set_worn_watches(const char*, const char*, int, const char*, const char*, int);
 void s4vr_hud_items(int kind, const char* data, int size);
 void s4vr_hud_icon(unsigned long long instance, const char* data, int size);
 void s4vr_photo_view(unsigned long long id, const char* data, int size);
@@ -472,6 +473,13 @@ PyObject* setClock(PyObject*, PyObject* args) {
     int hour = 0, minute = 0, day = 0, speed = 0;
     if (!py.PyArg_ParseTuple(args, "iiii", &hour, &minute, &day, &speed)) return nullptr;
     s4vr_set_clock(hour, minute, day, speed);
+    return none();
+}
+PyObject* setWornWatches(PyObject*, PyObject* args) {
+    const char *lk = "", *ll = "", *rk = "", *rl = "";
+    int lknown = 0, rknown = 0;
+    if (!py.PyArg_ParseTuple(args, "ssissi", &lk, &ll, &lknown, &rk, &rl, &rknown)) return nullptr;
+    s4vr_set_worn_watches(lk, ll, lknown, rk, rl, rknown);
     return none();
 }
 PyObject* hudItems(PyObject*, PyObject* args) {
@@ -1222,6 +1230,7 @@ PyMethodDef methods[] = {
     {"set_call", setCall, METH_VARARGS, "set_call(bool): a phone call of your Sim runs"},
     {"set_popup", setPopup, METH_VARARGS, "set_popup(bool): the game shows a popup (a modal dialog)"},
     {"set_paused", setPaused, METH_VARARGS, "set_paused(bool): the game clock is paused"},
+    {"set_worn_watches", setWornWatches, METH_VARARGS, "set_worn_watches(left key, label, known, right key, label, known): the watches on the wrists"},
     {"set_clock", setClock, METH_VARARGS, "set_clock(hour, minute, day, speed): the game clock, for the HUD"},
     {"hud_items", hudItems, METH_VARARGS, "hud_items(kind, packed): needs 0 / moodlets 1 / queue 2 / wants 3, 20-byte items"},
     {"hud_skillbar", hudSkillBar, METH_VARARGS, "hud_skillbar(sim, icon, start, end, current, rate, level, max_level, hide): a skill bar"},

@@ -536,6 +536,8 @@ def _tick(_handle):
         _report_clock()
         from sims4vr import hudinfo
         hudinfo.tick()
+        from sims4vr import wornwatch
+        wornwatch.tick()
         from sims4vr import scandal
         scandal.tick()
     except Exception as e:

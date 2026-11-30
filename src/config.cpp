@@ -217,6 +217,14 @@ Config loadConfig(const std::wstring& ini) {
         size = readFloat(ini, "wrist", (n + "_size").c_str(), size);
     };
     arm("watch", c.wristTime, c.wristTimePos, c.wristTimeTurn, c.wristTimeAround, c.wristTimeSize);
+    c.wristWornWatch = readInt(ini, "wrist", "worn_watch", 1) != 0;
+    c.wornWatch24 = readInt(ini, "wrist", "worn_watch_24h", 0) != 0;
+    c.wornWatchIs = readInt(ini, "wrist", "worn_watch_is", 1) != 0;
+    c.wornWatchShape = std::clamp(readInt(ini, "wrist", "worn_watch_shape", c.wornWatchShape), 0, 1);
+    three("worn_watch_pos", c.wornWatchPos);
+    three("worn_watch_turn", c.wornWatchTurn);
+    c.wornWatchAround = readFloat(ini, "wrist", "worn_watch_around", c.wornWatchAround);
+    c.wornWatchSize = readFloat(ini, "wrist", "worn_watch_size", c.wornWatchSize);
     arm("build_button", c.wristBuild, c.wristBuildPos, c.wristBuildTurn, c.wristBuildAround, c.wristBuildSize);
     arm("actions", c.wristQueue, c.wristQueuePos, c.wristQueueTurn, c.wristQueueAround, c.wristQueueSize);
     arm("needs", c.wristNeeds, c.wristNeedsPos, c.wristNeedsTurn, c.wristNeedsAround, c.wristNeedsSize);

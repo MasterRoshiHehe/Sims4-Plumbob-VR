@@ -855,6 +855,72 @@ Action drawWatch(const Frame& f) {
     return action;
 }
 
+// The worn watch (GLA-157): the wrist watch's clock and speed buttons on a square or round face, small, for a watch
+// your Sim wears. Time as HH:MM with a small AM/PM right of it (none in 24 h), the day above, the four speed
+// buttons in the game's art under it.
+Action drawWornWatch(const Frame& f) {
+    Action action = kNone;
+    ImDrawList* d = ImGui::GetBackgroundDrawList();
+    const Rect r = f.wornRound ? kWornRound : kWornSquare;
+    const float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const ImU32 bezel = IM_COL32(28, 30, 34, 255), face = IM_COL32(16, 18, 22, 255), rim = IM_COL32(190, 195, 205, 255);
+    if (f.wornRound) {
+        d->AddCircleFilled({cx, cy}, r.w / 2 - 2, bezel, 64);
+        d->AddCircleFilled({cx, cy}, r.w / 2 - 14, face, 64);
+        d->AddCircle({cx, cy}, r.w / 2 - 3, rim, 64, 3.0f);
+    } else {
+        d->AddRectFilled({r.x + 2, r.y + 2}, {r.x + r.w - 2, r.y + r.h - 2}, bezel, 44);
+        d->AddRectFilled({r.x + 14, r.y + 14}, {r.x + r.w - 14, r.y + r.h - 14}, face, 34);
+        d->AddRect({r.x + 3, r.y + 3}, {r.x + r.w - 3, r.y + r.h - 3}, rim, 44, 0, 3.0f);
+    }
+    int hour = g_hour.load(), minute = g_minute.load();
+    char digits[16] = "--:--";
+    const char* suffix = "";
+    if (hour >= 0) {
+        if (f.worn24) {
+            std::snprintf(digits, sizeof digits, "%02d:%02d", hour, minute);
+        } else {
+            std::snprintf(digits, sizeof digits, "%d:%02d", hour % 12 == 0 ? 12 : hour % 12, minute);
+            suffix = hour < 12 ? "AM" : "PM";
+        }
+    }
+    static const char* const kDays[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    const char* day = hour >= 0 ? kDays[(g_day.load() % 7 + 7) % 7] : "";
+    // The time: big digits with the small AM/PM on their right, the pair centred; the day above.
+    const ImVec2 ds = g_big->CalcTextSizeA(g_big->FontSize, 1e9f, 0, digits);
+    const ImVec2 ss = *suffix ? g_small->CalcTextSizeA(g_small->FontSize * 0.7f, 1e9f, 0, suffix) : ImVec2{0, 0};
+    const float total = ds.x + (*suffix ? ss.x + 6 : 0);
+    const float ty = f.wornRound ? cy - 62 : r.y + 62;
+    const float tx = cx - total / 2;
+    shadowText(d, g_big, g_big->FontSize, {tx, ty}, kWhite, digits);
+    if (*suffix)
+        d->AddText(g_small, g_small->FontSize * 0.7f, {tx + ds.x + 6, ty + ds.y - ss.y - 5}, kWhite, suffix);
+    if (*day) {
+        const ImVec2 dys = g_small->CalcTextSizeA(g_small->FontSize * 0.7f, 1e9f, 0, day);
+        d->AddText(g_small, g_small->FontSize * 0.7f, {cx - dys.x / 2, ty - dys.y - 2}, IM_COL32(170, 175, 185, 255), day);
+    }
+    // The speed buttons.
+    const int speed = g_speed.load();
+    const int lit = speed == 0 ? 0 : speed == 5 ? 3 : speed >= 1 && speed <= 3 ? speed : 1;
+    static const art::Piece* const kUp[4] = {&art::kPauseUp, &art::kOneUp, &art::kTwoUp, &art::kThreeUp};
+    static const art::Piece* const kOver[4] = {&art::kPauseOver, &art::kOneOver, &art::kTwoOver, &art::kThreeOver};
+    static const art::Piece* const kOn[4] = {&art::kPauseOn, &art::kOneOn, &art::kTwoOn, &art::kThreeOn};
+    const float by = f.wornRound ? cy + 62 : r.y + r.h - 70, gap = 46, br = 21;
+    for (int i = 0; i < 4; ++i) {
+        const ImVec2 c{cx + gap * (i - 1.5f), by};
+        ImGui::SetCursorScreenPos({c.x - gap / 2, c.y - br - 4});
+        ImGui::PushID(100 + i);
+        const bool pressed = ImGui::InvisibleButton("wspeed", {gap, br * 2 + 8});
+        const bool hover = ImGui::IsItemHovered();
+        ImGui::PopID();
+        const float k = 2 * br / std::max(1, kUp[i]->h);
+        if (hover && i != lit) piece(d, art::kHoverDisc, c, k * 0.85f);
+        piece(d, i == lit ? *kOn[i] : hover ? *kOver[i] : *kUp[i], c, k);
+        if (pressed) action = i == 0 ? kPausePressed : static_cast<Action>(kSpeed1 + i - 1);
+    }
+    return action;
+}
+
 // While paused: the game's selected pause picture (red), large.
 void drawPause() {
     ImDrawList* d = ImGui::GetBackgroundDrawList();
@@ -7007,6 +7073,7 @@ Action render(ID3D11Device* device, ID3D11DeviceContext* context, const Frame& f
         if (f.previewCard) box(kPreview);
     }
     if (f.watch) take(drawWatch(f));
+    if (f.wornWatch) take(drawWornWatch(f));
     if (f.pause) drawPause();
     if (f.build) take(drawBuild());
     if (f.buildTray) take(f.cameraTray ? drawCameraTray(f, index) : drawBuildTray(f, index));

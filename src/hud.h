@@ -16,7 +16,7 @@
 // eyelids). Pointer input comes back in atlas pixels; buttons return actions.
 namespace s4vr::hud {
 
-constexpr int kWidth = 1024, kHeight = 10176;  // the atlas
+constexpr int kWidth = 1024, kHeight = 10688;  // the atlas
 struct Rect {
     float x, y, w, h;
 };
@@ -59,6 +59,9 @@ constexpr Rect kBookEdge{0, 7376, 128, 128};           // the pages' edges
 constexpr Rect kBookPaper{256, 7376, 128, 128};        // the boards' endpapers
 constexpr Rect kBookFlipBack{0, 9488, 512, 688};   // while a page turns: the page it lands as (its other side)
 constexpr Rect kBookFlipUnder{512, 9488, 512, 688};  // ... and the page it uncovers
+// The worn watch's two faces (GLA-157; wornwatch): square and round, 256 x 256 each, under the notebook's flip pages.
+constexpr Rect kWornSquare{0, 10176, 256, 256};
+constexpr Rect kWornRound{256, 10176, 256, 256};
 // The VR keyboard (typing into the game's text fields): a preview line, four rows of keys.
 constexpr Rect kKeyboard{0, 7504, 1024, 448};
 // The outfit panel (outfit.py, hud_outfit.inc): on a mirror's glass, lying in a pulled-out drawer or in front of
@@ -317,6 +320,9 @@ bool barActive(uint64_t sim);
 struct Frame {
     // Which elements are shown (others are not drawn).
     bool watch = false, pause = false, build = false, needs = false, moodlets = false, queue = false, wants = false;
+    bool wornWatch = false;  // the worn watch's face (kWornSquare / kWornRound by wornRound)
+    bool wornRound = true;
+    bool worn24 = false;     // 24-hour clock on it
     bool fullUi = false;     // the full UI on your wrist is on (the button lit)
     bool uiButton = false;   // the watch has the UI button (game menus "Both")
     bool popup = false;      // the popup card
