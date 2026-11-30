@@ -1335,6 +1335,7 @@ std::vector<Row> makeRows() {
         number(phone, L"Pass: hands closer than", "phone", "pass_reach", &Config::phonePassReach, 0.08f, 0.5f, 0.02f, 100,
                L"%.0f cm"),
         choice(phone, L"Text size on the phone", "phone", "text_size", &Config::phoneTextSize, {L"Small", L"Medium", L"Large"}),
+        choice(phone, L"Clock", "phone", "clock_24", &Config::phoneClock24, {L"12-hour", L"24-hour"}),
         number(phone, L"Right stick scroll speed (0 off)", "phone", "stick_scroll", &Config::phoneStickScroll, 0, 1500, 20, 1,
                L"%.0f px/s"),
         number(phone, L"Right stick dead zone", "phone", "stick_deadzone", &Config::phoneStickDeadzone, 0.05f, 0.9f, 0.05f, 100,
@@ -1399,7 +1400,7 @@ std::vector<Row> makeRows() {
         scriptNumber(phoneSounds, L"Phone speaker: high-pass (0 = off)", "foley", "phone_highpass", 600, 0, 2000, 50, L"%.0f Hz"),
         toggle(phoneSounds, L"Buzz when the game shows a popup", "phone", "popup_buzz", &Config::phonePopupBuzz),
         toggle(phoneLock, L"Lock screen", "phone", "lock", &Config::phoneLock),
-        number(phoneLock, L"Skip it when woken again within", "phone", "lock_grace", &Config::phoneLockGrace, 0, 120, 5, 1,
+        number(phoneLock, L"Skip it when woken again within", "phone", "lock_grace", &Config::phoneLockGrace, 0, 10, 1, 1,
                L"%.0f s"),
         // Calls (phonecall.py): the phone's own incoming call and in-call screens; the game's ring is left out.
         flag(phoneSounds, L"Calls on the phone (own screens, no game ring)", "phone", "call_screen", true, kLive),
