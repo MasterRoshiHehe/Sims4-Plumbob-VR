@@ -20,6 +20,21 @@ def _log_sim_mods():
     native._log('sim mods loaded: {}'.format(', '.join(found) if found else 'none'))
 
 
+def _sim_present():
+    """True when one of your Sims is on the lot (instanced); False for build-only or empty lots."""
+    try:
+        import services
+        if services.get_active_sim() is not None:
+            return True
+        client = services.client_manager().get_first_client()
+        if client is not None:
+            return any(si.is_instanced() for si in client.selectable_sims)
+        return False
+    except Exception as e:
+        native._log('autostereo: Sim check failed: {!r}'.format(e))
+        return True  # unsure: keep the old behaviour
+
+
 def _wrap(name, playing):
     def wrapper(original, self, *args, **kwargs):
         if playing:
@@ -39,6 +54,9 @@ def _wrap(name, playing):
         try:
             if native.on_gameplay(playing) == 2:
                 from sims4vr import body
+                if not _sim_present():  # empty lot / placing a lot (user 2026-11-30): third person, no Sim to follow
+                    native._log('play_mode body: no Sim on this lot, staying in third person')
+                    return original(self, *args, **kwargs)
                 native._log('play_mode body: first person on {}'.format(body.enable()))
                 from sims4vr import loadshut
                 loadshut.begin()
