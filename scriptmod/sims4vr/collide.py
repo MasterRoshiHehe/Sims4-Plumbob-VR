@@ -251,6 +251,7 @@ def forget():
     _dirty = 0.0
     walls = []
     objects = []
+    del columns[:]
     hand_shapes.clear()
     _hand_skip.clear()
     _body_skip.clear()
@@ -598,6 +599,20 @@ def _half_wall_polygons(obj):
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         out.append(_P(p.x + ux * half * a + fx * _HALF_WALL_THICK * b, p.y, p.z + uz * half * a + fz * _HALF_WALL_THICK * b))
     return [out]
+
+
+columns = []  # footprints of columns/pillars: no collision (user 2026-11-30), but the ray check's margin around them still opens
+_COLUMN_WORDS = ('column', 'pillar', 'pilaster', 'colonnade')
+
+
+def _is_column(obj):
+    try:
+        name = str(obj).lower()
+        if any(w in name for w in _COLUMN_WORDS):
+            return True
+        return any(w in str(getattr(obj, 'definition', '')).lower() for w in _COLUMN_WORDS)
+    except Exception:
+        return False
 
 
 def _is_low_wall(obj):
@@ -1088,6 +1103,7 @@ def _build(sim, x, y, z, surface):
     new_body_skip = set()
     new_soft = set()
     new_step = set()
+    new_cols = []
     tight = native.setting_flag('body', 'tight_body', True)  # [body] tight_body: bodies meet the model, not its wider footprint
     for i, obj in enumerate(near):
         if i and i % BATCH == 0:
@@ -1109,6 +1125,10 @@ def _build(sim, x, y, z, surface):
         if polygons is None:
             if lowwall:
                 _wall_note(obj, 'no footprint polygon')
+            continue
+        if _is_column(obj) and native.setting_flag('body', 'no_column_collision', True):
+            for polygon in polygons:
+                new_cols.append([(v.x, v.z) for v in polygon])  # no collision at all [body] no_column_collision
             continue
         span = _y_range(obj, footprint)
         piece = _half_wall_polygons(obj)
@@ -1246,9 +1266,10 @@ def _build(sim, x, y, z, surface):
             _log('scenery failed: {!r}'.format(e))
         started = time.perf_counter()
         hand_shapes = hand_shapes + scenery
+    columns[:] = new_cols
     nav_added = 0
     try:
-        polys = [o[0] for o in new_objects if o[3]] + [h[0] for h in hand_shapes if h[3] is not None and h[3] & 1 and not h[3] & (16 | 64)]
+        polys = list(new_cols) + [o[0] for o in new_objects if o[3]] + [h[0] for h in hand_shapes if h[3] is not None and h[3] & 1 and not h[3] & (16 | 64)]
         polys += [p[0] for p in panels.values()]  # a closed door's panel: the navmesh may stop at it
         nav_added = yield from _navmesh_edges(sim, x, y, z, surface, floor, new_walls, polys)
     except Exception as e:
@@ -1437,7 +1458,7 @@ def relax(mask, x, y, z, surface):
     it is that object's navmesh margin, not a drop, water or an unroutable area), the direction is opened:
     the scene's own pushOut stops you at the real edge. [body] scene_walk"""
     try:
-        if (not mask or _state is None or _pending is not None or surface is None or not objects
+        if (not mask or _state is None or _pending is not None or surface is None or not (objects or columns)
                 or _state[2] != surface.secondary_id or math.hypot(x - _state[0], z - _state[1]) > 1.5
                 or surface.type == routing.SurfaceType.SURFACETYPE_POOL
                 or not native.setting_flag('body', 'scene_walk', True)):
@@ -1447,6 +1468,10 @@ def relax(mask, x, y, z, surface):
         if ground is None:
             return mask
         close = []  # the body-stopping objects within 1 m: the navmesh's margin is theirs
+        for pts in columns:
+            if any(_near_segment(x, z, pts[i][0], pts[i][1], pts[(i + 1) % len(pts)][0],
+                                 pts[(i + 1) % len(pts)][1], 1.0) for i in range(len(pts))):
+                close.append(pts)  # a column stops nothing now, but the ray check's margin round it opens like furniture's
         for pts, _, _, blocks, _, _, _ in objects:
             if blocks and any(_near_segment(x, z, pts[i][0], pts[i][1], pts[(i + 1) % len(pts)][0],
                                             pts[(i + 1) % len(pts)][1], 1.0) for i in range(len(pts))):
