@@ -1255,7 +1255,6 @@ std::vector<Row> makeRows() {
                L"%.0f cm wide"),
         toggle(L"HUD watch", L"Watch on your left wrist", "wrist", "watch", &Config::wristTime),
         toggle(L"HUD worn watch", L"Show the worn watch's clock on your wrist", "wrist", "worn_watch", &Config::wristWornWatch),
-        toggle(L"HUD worn watch", L"24-hour clock (no AM/PM)", "wrist", "worn_watch_24h", &Config::wornWatch24),
         toggle(L"HUD worn watch", L"The wrist item worn now is a watch", "wrist", "worn_watch_is", &Config::wornWatchIs),
         choice(L"HUD worn watch", L"Face of the watch worn now", "wrist", "worn_watch_shape", &Config::wornWatchShape,
                {L"Square", L"Round"}),

@@ -236,7 +236,6 @@ struct Config {
     // The worn watch (GLA-157): its HUD shows only while a watch is on a wrist. The values below belong to the watch worn
     // now (wornwatch in 12_hud.inc keeps them per watch in sims4vr_watches.ini).
     bool wristWornWatch = true;
-    bool wornWatch24 = false;      // 24-hour clock on it
     bool wornWatchIs = true;       // the wrist item worn now is a watch (set for custom content / bands)
     int wornWatchShape = 1;        // 0 square, 1 round
     float wornWatchPos[3] = {0.035f, 0, 0.03f}, wornWatchTurn[3] = {}, wornWatchAround = 180, wornWatchSize = 0.045f;

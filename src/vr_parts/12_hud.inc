@@ -1285,7 +1285,7 @@ static void drawHud(ID3D11Texture2D* backbuffer) {
     f.watch = g_hud[kHudWatch].m.active || g_hud[kHudSleep].m.active;
     f.wornWatch = g_hud[kHudWornWatch].m.active;
     f.wornRound = g_config.wornWatchShape != 0;
-    f.worn24 = g_config.wornWatch24;
+    f.worn24 = g_config.phoneClock24 != 0;  // one clock setting, the phone's
     f.pause = g_hud[kHudPause].m.active;
     f.build = g_hud[kHudBuild].m.active;
     f.needs = g_hud[kHudNeeds].m.active;

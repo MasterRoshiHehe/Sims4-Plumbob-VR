@@ -218,7 +218,6 @@ Config loadConfig(const std::wstring& ini) {
     };
     arm("watch", c.wristTime, c.wristTimePos, c.wristTimeTurn, c.wristTimeAround, c.wristTimeSize);
     c.wristWornWatch = readInt(ini, "wrist", "worn_watch", 1) != 0;
-    c.wornWatch24 = readInt(ini, "wrist", "worn_watch_24h", 0) != 0;
     c.wornWatchIs = readInt(ini, "wrist", "worn_watch_is", 1) != 0;
     c.wornWatchShape = std::clamp(readInt(ini, "wrist", "worn_watch_shape", c.wornWatchShape), 0, 1);
     three("worn_watch_pos", c.wornWatchPos);
