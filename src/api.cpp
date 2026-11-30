@@ -340,6 +340,11 @@ S4VR_API void s4vr_set_call(int on) { s4vr::vr::setCall(on != 0); }
 S4VR_API void s4vr_set_paused(int paused) { s4vr::vr::setPaused(paused != 0); }
 S4VR_API void s4vr_set_clock(int hour, int minute, int day, int speed) { s4vr::vr::setClock(hour, minute, day, speed); }
 
+S4VR_API void s4vr_set_worn_watches(const char* leftKey, const char* leftLabel, int leftKnown, const char* rightKey,
+                                    const char* rightLabel, int rightKnown) {
+    s4vr::vr::setWornWatches(leftKey, leftLabel, leftKnown, rightKey, rightLabel, rightKnown);
+}
+
 // The HUD's needs / moodlets / queue / wants (hudinfo.py): `count` packed
 // items of 20 bytes (u64 icon, u32 colour, f32 value, u32 flags).
 S4VR_API void s4vr_hud_items(int kind, const char* data, int size) {

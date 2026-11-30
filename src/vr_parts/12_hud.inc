@@ -9,7 +9,7 @@ static void requestPhonePie(int control, bool ours = false);  // 14_phone.inc
 // the eye images). Poke with your right index finger or point the laser.
 
 enum { kHudWatch, kHudPause, kHudSleep, kHudBuild, kHudNeeds, kHudMoodlets, kHudQueue, kHudWants, kHudPopup, kHudTip, kHudMoney,
-       kHudPicker, kHudNote, kHudKeyboard, kHudPie, kHudLotIntro, kHudWork, kHudCount };
+       kHudPicker, kHudNote, kHudKeyboard, kHudPie, kHudLotIntro, kHudWork, kHudWornWatch, kHudCount };
 struct HudSheet {
     float opacity = 1;  // blended over the world (the keyboard fades)
     PieMenu m;  // x0, y0, cw, ch: its part of the atlas; uiW, uiH: the atlas
@@ -49,6 +49,146 @@ void setPaused(bool paused) {
 
 void setClock(int hour, int minute, int day, int speed) { hud::setClock(hour, minute, day, speed); }
 
+
+// The watch your Sim wears (GLA-157). wornwatch.py reports what is on each wrist; the model's own place, size and face
+// (square / round) are kept per model (a model = all its colours) in sims4vr_watches.ini, next to the user ini, and
+// loaded into Config::wornWatch* (the settings page edits those) when the watch worn changes. Any other wrist item
+// is not a watch until the page's "The wrist item worn now is a watch" is switched on.
+struct WornWrist {
+    std::string key, label;
+    int known = 0;  // 1: in the game's watch list
+};
+static std::mutex g_wornMutex;
+static WornWrist g_wornWrists[2];  // g_wornMutex
+static std::string g_wwKey;        // the model the Config values are loaded for ("" none)
+static int g_wwSide = 0;
+static bool g_wwShow = false;      // it is a watch: the HUD shows
+struct WornSnap {
+    bool is = true;
+    int shape = 1;
+    float pos[3], turn[3], around, size;
+};
+static WornSnap g_wwSnap;
+
+static WornSnap wornNow() {
+    const Config& c = g_config;
+    WornSnap n;
+    n.is = c.wornWatchIs;
+    n.shape = c.wornWatchShape;
+    std::copy(c.wornWatchPos, c.wornWatchPos + 3, n.pos);
+    std::copy(c.wornWatchTurn, c.wornWatchTurn + 3, n.turn);
+    n.around = c.wornWatchAround;
+    n.size = c.wornWatchSize;
+    return n;
+}
+static bool sameSnap(const WornSnap& a, const WornSnap& b) {
+    return a.is == b.is && a.shape == b.shape && std::equal(a.pos, a.pos + 3, b.pos) &&
+           std::equal(a.turn, a.turn + 3, b.turn) && a.around == b.around && a.size == b.size;
+}
+static bool wornRead(const std::string& key, WornSnap& n);
+static std::map<std::string, std::pair<bool, WornSnap>> g_wwCache;  // key -> (saved?, values): the file is read once a key
+static std::string wornFile() {
+    std::wstring w = settings::userIni();
+    const size_t slash = w.find_last_of(L"\\/");
+    if (w.empty() || slash == std::wstring::npos) return {};
+    w = w.substr(0, slash + 1) + L"sims4vr_watches.ini";
+    return std::string(w.begin(), w.end());
+}
+static void wornSave(const std::string& key, const WornSnap& n) {
+    const std::string file = wornFile();
+    if (file.empty() || key.empty()) return;
+    char v[256];
+    std::snprintf(v, sizeof v, "%d %d %.5f %.5f %.5f %.1f %.1f %.1f %.1f %.5f", n.is ? 1 : 0, n.shape, n.pos[0], n.pos[1],
+                  n.pos[2], n.turn[0], n.turn[1], n.turn[2], n.around, n.size);
+    g_wwCache[key] = {true, n};
+    WritePrivateProfileStringA("watches", key.c_str(), v, file.c_str());
+    WritePrivateProfileStringA(nullptr, nullptr, nullptr, file.c_str());
+    LOG("Worn watch: saved %s: %s", key.c_str(), v);
+}
+// The saved values of a model; false when none.
+static bool wornLoad(const std::string& key, WornSnap& n) {
+    auto it = g_wwCache.find(key);
+    if (it != g_wwCache.end()) {
+        if (it->second.first) n = it->second.second;
+        return it->second.first;
+    }
+    WornSnap r = n;
+    const bool ok = wornRead(key, r);
+    g_wwCache[key] = {ok, r};
+    if (ok) n = r;
+    return ok;
+}
+static bool wornRead(const std::string& key, WornSnap& n) {
+    const std::string file = wornFile();
+    if (file.empty()) return false;
+    char v[256] = {};
+    if (!GetPrivateProfileStringA("watches", key.c_str(), "", v, sizeof v, file.c_str()) || !v[0]) return false;
+    int is = 1, shape = 1;
+    WornSnap r = n;
+    if (std::sscanf(v, "%d %d %f %f %f %f %f %f %f %f", &is, &shape, &r.pos[0], &r.pos[1], &r.pos[2], &r.turn[0],
+                    &r.turn[1], &r.turn[2], &r.around, &r.size) != 10)
+        return false;
+    r.is = is != 0;
+    r.shape = std::clamp(shape, 0, 1);
+    n = r;
+    return true;
+}
+
+// wornwatch.py: the item on each wrist ("" key: none), left then right.
+void setWornWatches(const char* leftKey, const char* leftLabel, int leftKnown, const char* rightKey,
+                    const char* rightLabel, int rightKnown) {
+    std::lock_guard<std::mutex> lock(g_wornMutex);
+    g_wornWrists[0] = {leftKey ? leftKey : "", leftLabel ? leftLabel : "", leftKnown};
+    g_wornWrists[1] = {rightKey ? rightKey : "", rightLabel ? rightLabel : "", rightKnown};
+}
+
+// Every frame (updateHud): the watch worn picked, its saved values loaded into Config, an edit saved.
+static void updateWornWatch() {
+    WornWrist w[2];
+    {
+        std::lock_guard<std::mutex> lock(g_wornMutex);
+        w[0] = g_wornWrists[0];
+        w[1] = g_wornWrists[1];
+    }
+    // The first wrist item that is a known watch or one marked as such; else the first item there (the page can mark it).
+    int pick = -1;
+    for (int i = 0; i < 2 && pick < 0; ++i) {
+        if (w[i].key.empty()) continue;
+        WornSnap s = wornNow();
+        s.is = w[i].known != 0;
+        wornLoad(w[i].key, s);
+        if (s.is) pick = i;
+    }
+    for (int i = 0; i < 2 && pick < 0; ++i)
+        if (!w[i].key.empty()) pick = i;
+    const std::string key = pick >= 0 ? w[pick].key : std::string();
+    if (key != g_wwKey) {
+        g_wwKey = key;
+        if (!key.empty()) {
+            WornSnap s = wornNow();
+            s.is = w[pick].known != 0;
+            const bool saved = wornLoad(key, s);
+            g_config.wornWatchIs = s.is;
+            g_config.wornWatchShape = s.shape;
+            std::copy(s.pos, s.pos + 3, g_config.wornWatchPos);
+            std::copy(s.turn, s.turn + 3, g_config.wornWatchTurn);
+            g_config.wornWatchAround = s.around;
+            g_config.wornWatchSize = s.size;
+            LOG("Worn watch: %s (%s, %s wrist, %s)", w[pick].label.c_str(), key.c_str(), pick ? "right" : "left",
+                saved ? "saved values" : "defaults");
+        }
+        g_wwSnap = wornNow();
+    } else if (!key.empty()) {
+        const WornSnap now = wornNow();
+        if (!sameSnap(now, g_wwSnap)) {  // edited on the settings page
+            g_wwSnap = now;
+            wornSave(key, now);
+        }
+    }
+    g_wwSide = pick >= 0 ? pick : 0;
+    g_wwShow = pick >= 0 && g_config.wornWatchIs;
+}
+
 // The HUD piece the open settings page places (user 2026-10-23: a green box behind it, so it can be placed even
 // when it isn't showing): -1 none.
 static int previewSheet() {
@@ -57,7 +197,7 @@ static int previewSheet() {
     static const struct {
         const wchar_t* page;
         int sheet;
-    } kPages[] = {{L"HUD watch", kHudWatch}, {L"HUD needs", kHudNeeds}, {L"HUD moodlets", kHudMoodlets},
+    } kPages[] = {{L"HUD watch", kHudWatch}, {L"HUD worn watch", kHudWornWatch}, {L"HUD needs", kHudNeeds}, {L"HUD moodlets", kHudMoodlets},
                   {L"HUD queue", kHudQueue}, {L"HUD build", kHudBuild},     {L"HUD wants", kHudWants},
                   {L"HUD pause", kHudPause}, {L"HUD lot intro", kHudLotIntro}, {L"HUD work card", kHudWork}};
     for (const auto& k : kPages)
@@ -181,7 +321,7 @@ struct ArmPlace {
     bool toElbow = false;
 };
 static std::mutex g_armPlaceMutex;
-static ArmPlace g_armPlace[16];
+static ArmPlace g_armPlace[24];
 // The sheets around you (the wants, the pause symbol): where they sit in app
 // space, put into the world again with the camera of the very frame drawn
 // (placeArmPieces), so they don't jiggle per eye while you walk (user 19:15Z).
@@ -194,7 +334,7 @@ struct AppPlace {
     bool world = false;
     float wpos[3]{}, lift = 0;
 };
-static AppPlace g_appPlace[16];  // g_armPlaceMutex
+static AppPlace g_appPlace[24];  // g_armPlaceMutex
 
 // A sheet on one of your Sim's forearms, in the world: its centre and axes
 // (x along its width, y up it) from the forearm's joints and the posed hand,
@@ -237,17 +377,17 @@ static void placeArmPieces(phone3d::Panel* pieces, int count) {
     camera::View view;
     if (!camera::lastView(view)) return;
     const float metres = view.scale > 0 ? view.scale : 1.0f;
-    ArmPlace places[16];
-    AppPlace apps[16];
+    ArmPlace places[24];
+    AppPlace apps[24];
     {
         std::lock_guard<std::mutex> lock(g_armPlaceMutex);
-        std::copy(g_armPlace, g_armPlace + 16, places);
-        std::copy(g_appPlace, g_appPlace + 16, apps);
+        std::copy(g_armPlace, g_armPlace + 24, places);
+        std::copy(g_appPlace, g_appPlace + 24, apps);
     }
     const XrQuaternionf heading{view.heading.x, view.heading.y, view.heading.z, view.heading.w};
     for (int i = 0; i < count; ++i) {
         phone3d::Panel& p = pieces[i];
-        if (p.tag < 0 || p.tag >= 16) continue;
+        if (p.tag < 0 || p.tag >= 24) continue;
         XrVector3f c, x, y;
         if (apps[p.tag].on) {
             const AppPlace& a = apps[p.tag];
@@ -337,7 +477,7 @@ static bool onArm(HudSheet& s, int side, const armik::Hand& controller, const ca
     {
         const int index = static_cast<int>(&s - g_hud);
         std::lock_guard<std::mutex> lock(g_armPlaceMutex);
-        if (index >= 0 && index < 16) {
+        if (index >= 0 && index < 24) {
             ArmPlace& a = g_armPlace[index];
             a.on = true;
             a.side = side;
@@ -775,6 +915,7 @@ static void updateHud(const armik::Hand hands[2], bool firstPerson, bool headOk,
     const bool leftFree = !grab::holding(0) && !(g_phoneOut && g_phoneHand == 0) && !(g_bookOut && g_bookHand == 0);
 
     const bool rightFree = !grab::holding(1) && !(g_phoneOut && g_phoneHand == 1) && !(g_bookOut && g_bookHand == 1);
+    updateWornWatch();
     const Config& c = g_config;
     struct ArmPiece {
         int sheet;
@@ -799,6 +940,10 @@ static void updateHud(const armik::Hand hands[2], bool firstPerson, bool headOk,
          c.wristNeedsSize, hud::kNeeds, true},
         {kHudMoodlets, c.wristMoodlets && rightFree, 1, c.wristMoodletsPos, c.wristMoodletsTurn,
          c.wristMoodletsAround, c.wristMoodletsSize, hud::kMoodlets, true},
+        // The watch your Sim wears, on its own wrist (the side the watch is on; GLA-157).
+        {kHudWornWatch, c.wristWornWatch && g_wwShow && (g_wwSide == 0 ? leftFree : rightFree), g_wwSide,
+         c.wornWatchPos, c.wornWatchTurn, c.wornWatchAround, c.wornWatchSize,
+         c.wornWatchShape ? hud::kWornRound : hud::kWornSquare, false},
     };
     for (const ArmPiece& p : pieces) {
         HudSheet& sheet = g_hud[p.sheet];
@@ -1041,13 +1186,14 @@ static bool pokeHud(HudSheet& s, const armik::Hand hands[2], const bool use[2], 
 // Pokes on the watch (your right hand) or the asleep watch (either hand). They
 // never reach the game.
 static bool pokeHuds(const armik::Hand hands[2]) {
-    static const bool right[2] = {false, true}, both[2] = {true, true};
+    static const bool right[2] = {false, true}, left[2] = {true, false}, both[2] = {true, true};
     // The hand holding the book doesn't poke it; the other one only with its grip held (a plain sweep turns pages).
     const bool other[2] = {g_bookHand != 0 && hands[0].grip > 0.5f, g_bookHand != 1 && hands[1].grip > 0.5f};
     return pokeHud(g_bookSheet[0], hands, other) || pokeHud(g_bookSheet[1], hands, other) || pokeHud(g_hud[kHudPopup], hands, both) || pokeHud(g_hud[kHudPicker], hands, both) ||
            pokeHud(g_outfitSheet, hands, both) ||
            pokeHud(g_hud[kHudKeyboard], hands, both) || pokeHud(g_hud[kHudNote], hands, both) ||
            pokeHud(g_hud[kHudWatch], hands, right, true) ||
+           pokeHud(g_hud[kHudWornWatch], hands, g_wwSide == 0 ? right : left, true) ||
            pokeHud(g_hud[kHudBuild], hands, right, true) ||
            pokeHud(g_hud[kHudQueue], hands, right, true) || pokeHud(g_hud[kHudSleep], hands, both) ||
            pokeHud(g_hud[kHudWork], hands, both);
@@ -1108,7 +1254,7 @@ static bool laserHud(const XrVector3f& o, const XrVector3f& d, bool trigger, XrV
         g_hudInput.down = trigger;
         return true;
     }
-    for (int i : {kHudWork, kHudKeyboard, kHudPopup, kHudPicker, kHudNote, kHudSleep, kHudWatch, kHudBuild, kHudQueue, kHudWants, kHudNeeds,
+    for (int i : {kHudWork, kHudKeyboard, kHudPopup, kHudPicker, kHudNote, kHudSleep, kHudWatch, kHudWornWatch, kHudBuild, kHudQueue, kHudWants, kHudNeeds,
                   kHudMoodlets}) {
         const PieMenu& m = g_hud[i].m;
         float u, v;
@@ -1137,6 +1283,9 @@ static void drawHud(ID3D11Texture2D* backbuffer) {
     hud::Frame f = g_hudInput;
     f.work = g_hud[kHudWork].m.active;
     f.watch = g_hud[kHudWatch].m.active || g_hud[kHudSleep].m.active;
+    f.wornWatch = g_hud[kHudWornWatch].m.active;
+    f.wornRound = g_config.wornWatchShape != 0;
+    f.worn24 = g_config.phoneClock24 != 0;  // one clock setting, the phone's
     f.pause = g_hud[kHudPause].m.active;
     f.build = g_hud[kHudBuild].m.active;
     f.needs = g_hud[kHudNeeds].m.active;
@@ -1203,7 +1352,7 @@ static void drawHud(ID3D11Texture2D* backbuffer) {
         }
     }
     f.preview = previewArea();
-    if (!f.watch && !f.pause && !f.build && !f.needs && !f.moodlets && !f.queue && !f.wants && !f.popup && !f.money &&
+    if (!f.watch && !f.wornWatch && !f.pause && !f.build && !f.needs && !f.moodlets && !f.queue && !f.wants && !f.popup && !f.money &&
         !f.picker && !f.phone && !f.buildTray && !f.note && !f.keyboard && !f.balloons && !f.bars && !f.pie && !f.book && !f.previewCard && !(f.preview.w > 0) && !f.outfit && !f.work)
         return;
     ID3D11Device* device = nullptr;

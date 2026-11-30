@@ -61,6 +61,9 @@ void setCall(bool on);  // a phone call of your Sim runs (the phone stays in you
 void setPaused(bool paused);
 // Python (controls.py): the game clock for the HUD (hud.h).
 void setClock(int hour, int minute, int day, int speed);
+// wornwatch.py: what is on each wrist (key "": nothing; known 1: in the game's watch list).
+void setWornWatches(const char* leftKey, const char* leftLabel, int leftKnown, const char* rightKey, const char* rightLabel,
+                    int rightKnown);
 // Any thread (buildbuy.py): the lot is in build/buy mode. In first person the
 // phone gesture then brings out the tablet: the whole build/buy UI on its screen.
 void setBuildBuy(bool on);

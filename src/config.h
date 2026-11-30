@@ -233,6 +233,12 @@ struct Config {
     float wristUiHeight = 1440;    // the game window's height: how big the UI is drawn (its pieces are found by it)
     bool wristTime = false;        // the clock and speed buttons, inside your left wrist (off by default: the phone's lock screen has them)
     float wristTimePos[3] = {0.06f, 0, 0.035f}, wristTimeTurn[3] = {}, wristTimeAround = 0, wristTimeSize = 0.09f;
+    // The worn watch (GLA-157): its HUD shows only while a watch is on a wrist. The values below belong to the watch worn
+    // now (wornwatch in 12_hud.inc keeps them per watch in sims4vr_watches.ini).
+    bool wristWornWatch = true;
+    bool wornWatchIs = true;       // the wrist item worn now is a watch (set for custom content / bands)
+    int wornWatchShape = 1;        // 0 square, 1 round
+    float wornWatchPos[3] = {0.035f, 0, 0.03f}, wornWatchTurn[3] = {}, wornWatchAround = 180, wornWatchSize = 0.045f;
     bool wristBuild = true;        // the round build/buy button, on your left wrist
     float wristBuildPos[3] = {0.03f, 0, 0.028f}, wristBuildTurn[3] = {}, wristBuildAround = 90, wristBuildSize = 0.04f;
     bool wristQueue = true;        // the action queue (bubbles only), along the top of your left forearm

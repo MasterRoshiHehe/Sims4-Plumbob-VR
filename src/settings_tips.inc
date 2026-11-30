@@ -694,6 +694,7 @@ const TipText kPageTips[] = {
     {"View head", L"How the view follows your Sim's head and body."},
     {"HUD", L"The pieces on your wrists and around you. Each has its own page."},
     {"HUD watch", L"Switch, position and size of the watch."},
+    {"HUD worn watch", L"A clock and speed buttons that show on your wrist only while your Sim wears a watch. Everything below belongs to the watch worn now and is remembered for that watch model (all its colours). The game does not say if a watch is round or square, so set it here. For a wrist item that is not in the game's watch list (custom content, bands), switch \"The wrist item worn now is a watch\" on."},
     {"HUD needs", L"Switch, position and size of the needs display."},
     {"HUD moodlets", L"Switch, position and size of the moodlets."},
     {"HUD queue", L"Switch, position and size of the action queue."},
