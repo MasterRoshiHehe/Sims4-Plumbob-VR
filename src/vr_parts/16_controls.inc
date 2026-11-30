@@ -1435,7 +1435,12 @@ static void updateControls(XrTime time, const D3D11_TEXTURE2D_DESC& desc) {
         const ULONGLONG kBuildHoverMs = static_cast<ULONGLONG>(g_config.tabletClickHover);
         const ULONGLONG kBuildPressMs = g_config.tabletClickPress > 0 ? static_cast<ULONGLONG>(g_config.tabletClickPress) : 100000ull;  // 0: until the trigger is let go
         const bool pressHeld = g_config.tabletClickPress <= 0;
-        if (!raw && !(g_buildBuy && !pressHeld && worldPress && now - worldPressAt <= kBuildHoverMs + kBuildPressMs)) {
+        // Held press: a tap shorter than the wait still clicks, for at least this long (it used to be dropped: a tap
+        // under 150 ms never reached the game, so the demolish and eyedropper tools, and dragging a placed object,
+        // mostly did nothing).
+        constexpr ULONGLONG kMinPressMs = 90;
+        const ULONGLONG kLatchMs = kBuildHoverMs + (pressHeld ? kMinPressMs : kBuildPressMs);
+        if (!raw && !(g_buildBuy && worldPress && now - worldPressAt <= kLatchMs)) {
             worldPress = false;
         } else if (!raw) {
             // latched build-mode click, still running
@@ -1450,7 +1455,7 @@ static void updateControls(XrTime time, const D3D11_TEXTURE2D_DESC& desc) {
         // Build mode: a longer press (user 2026-11-01: picks mostly selected and dropped at once; the game's pick lags).
         if (worldPress && g_buildBuy) {
             const ULONGLONG age = now - worldPressAt;
-            c.leftButton = pressHeld ? raw && age >= kBuildHoverMs : age >= kBuildHoverMs && age <= kBuildHoverMs + kBuildPressMs;
+            c.leftButton = pressHeld ? age >= kBuildHoverMs && (raw || age <= kLatchMs) : age >= kBuildHoverMs && age <= kLatchMs;
             // While it hovers the mouse is nudged a pixel back and forth, so the game gets move events over the
             // object and refreshes its pick (a click on a mouse that only rested there selected and dropped it).
             static int nudge = 0;
@@ -1461,7 +1466,7 @@ static void updateControls(XrTime time, const D3D11_TEXTURE2D_DESC& desc) {
                 LOG("Build click: mouse %s at %.4f %.4f, %llu ms after the trigger", c.leftButton ? "down" : "up", c.u, c.v,
                     static_cast<unsigned long long>(age));
             }
-            if (!raw && (pressHeld || age > kBuildHoverMs + kBuildPressMs)) worldPress = false;
+            if (!raw && age > kLatchMs) worldPress = false;
         } else if (worldPress && now - worldPressAt > kWorldClickMs) {
             c.leftButton = false;
         }
