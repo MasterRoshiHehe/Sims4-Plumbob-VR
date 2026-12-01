@@ -14,6 +14,7 @@
 #include "framemap.h"
 #include "singleview.h"
 #include "log.h"
+#include <cstdlib>
 #include "settings.h"
 
 namespace s4vr::gamefix {
@@ -365,6 +366,31 @@ void keepTopFloor() {
         // Only that level while you walk the basement (all floors shown left its walls undrawn, user 2026-10-27); on
         // a flight of steps both its levels show, so neither the top nor the bottom of the stairs is void.
         top = static_cast<uint8_t>(static_cast<int8_t>(onSteps ? stepHigh : simLevel));
+        // [body] basement_view (debug menu: View near > Basement view): which levels are drawn while you are below
+        // ground. 0 = only yours (steps: both flight levels); 1 = yours + 1 above; 2 = up to the ground floor;
+        // 3 = every level above yours; 4 = every level the lot has (the 2026-10-29 range). Test-bed for GLA-162..165:
+        // 0 keeps basement walls but the levels above are not drawn (void).
+        static ULONGLONG nextRead = 0;
+        static int mode = 0;
+        ULONGLONG nowMs = GetTickCount64();
+        if (nowMs >= nextRead) {
+            nextRead = nowMs + 500;
+            std::string v;
+            int m = settings::liveValue("body", "basement_view", v) && !v.empty() ? atoi(v.c_str()) : 0;
+            if (m < 0 || m > 4) m = 0;
+            if (m != mode) {
+                mode = m;
+                LOG("Basement view: mode now %d (0 own level, 1 +1 above, 2 to ground floor, 3 all above, 4 whole lot)", mode);
+            }
+        }
+        int own = static_cast<int8_t>(top), lowest = zoneInfo ? static_cast<int8_t>(zoneInfo[0x128]) : own;
+        int highest = static_cast<int8_t>(g_topLevel(lot, 0));
+        int want = own;
+        if (mode == 1) want = own + 1;
+        else if (mode == 2) want = own < 0 ? 0 : own;
+        else if (mode >= 3) want = highest;
+        if (want > own) top = static_cast<uint8_t>(static_cast<int8_t>(want));
+        if (mode == 4) bottom = static_cast<uint8_t>(static_cast<int8_t>(lowest));
     }
     // Taking the basement stairs or leaving the house changes what must show: no waiting out an earlier fight
     // (user 2026-10-30: after leaving the basement only the ground floor showed for a while).
