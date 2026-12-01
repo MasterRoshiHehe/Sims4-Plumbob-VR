@@ -341,6 +341,44 @@ void setSimLevel(int level) {
     if (g_simLevel.exchange(level, std::memory_order_relaxed) != level) LOG("Sim level: now %d (from the script; 1000 and up: on steps)", level);
 }
 
+// Experiment (GLA-162..165, basement_view 5 and 6): the game rebuilds walls only for the old and the new top level when the
+// shown range changes (FUN_140a1c340), so a basement level that was neither may keep stale or unbuilt walls when upper levels
+// are shown too. Rva calls, used only when SetOverride sits at its table rva (same exe build as the RE index 6aa08454).
+int g_basementMode = 0;
+uint8_t* rvaFn(uint32_t rva) {
+    uint8_t* so = addrs::fn("SetOverride");
+    if (!so) return nullptr;
+    for (size_t i = 0; i < addrs::rowCount(); ++i) {
+        addrs::RowInfo r = addrs::row(i);
+        if (std::string(r.name) == "SetOverride") {
+            if (r.foundRva != r.tableRva) return nullptr;
+            break;
+        }
+    }
+    return so - 0xa1aae0 + rva;
+}
+void rebuildBasementWalls(uint8_t* lot, int mode) {
+    using RebuildFn = void* (*)(void* walls, uint32_t level, int kind);  // FUN_140a2b2b0
+    using FlagFn = void (*)(void* walls, char level, uint8_t up);        // FUN_140a2d0b0
+    uint8_t* zoneInfo = *reinterpret_cast<uint8_t**>(lot + 0xb8);
+    void* walls = *reinterpret_cast<void**>(lot + 0x168);
+    if (!zoneInfo || !walls) return;
+    int lowest = static_cast<int8_t>(zoneInfo[0x128]);
+    auto* rebuild = reinterpret_cast<RebuildFn>(rvaFn(0xa2b2b0));
+    auto* flag = reinterpret_cast<FlagFn>(rvaFn(0xa2d0b0));
+    if (!rebuild || !flag) {
+        static bool said = false;
+        if (!said) { said = true; LOG("Basement view: wall rebuild unavailable (game build differs from the table)"); }
+        return;
+    }
+    for (int level = lowest; level < 0; ++level) {
+        if (mode == 5) rebuild(walls, static_cast<uint32_t>(level), 0);
+        else flag(walls, static_cast<char>(level), 1);
+    }
+    static int logged = 0;
+    if (logged++ < 20) LOG("Basement view: %s for levels %d to -1", mode == 5 ? "walls rebuilt" : "walls re-flagged up", lowest);
+}
+
 void keepTopFloor() {
     g_holdWallsUntil.store(GetTickCount64() + 1000, std::memory_order_relaxed);
     if (!g_setOverride || !g_topLevel) return;
@@ -371,16 +409,16 @@ void keepTopFloor() {
         // 3 = every level above yours; 4 = every level the lot has (the 2026-10-29 range). Test-bed for GLA-162..165:
         // 0 keeps basement walls but the levels above are not drawn (void).
         static ULONGLONG nextRead = 0;
-        static int mode = 0;
+        int& mode = g_basementMode;
         ULONGLONG nowMs = GetTickCount64();
         if (nowMs >= nextRead) {
             nextRead = nowMs + 500;
             std::string v;
             int m = settings::liveValue("body", "basement_view", v) && !v.empty() ? atoi(v.c_str()) : 0;
-            if (m < 0 || m > 4) m = 0;
+            if (m < 0 || m > 6) m = 0;
             if (m != mode) {
                 mode = m;
-                LOG("Basement view: mode now %d (0 own level, 1 +1 above, 2 to ground floor, 3 all above, 4 whole lot)", mode);
+                LOG("Basement view: mode now %d (0 own level, 1 +1 above, 2 to ground floor, 3 all above, 4 whole lot, 5 = 4 + rebuild basement walls, 6 = 4 + re-flag basement walls)", mode);
             }
         }
         int own = static_cast<int8_t>(top), lowest = zoneInfo ? static_cast<int8_t>(zoneInfo[0x128]) : own;
@@ -390,7 +428,7 @@ void keepTopFloor() {
         else if (mode == 2) want = own < 0 ? 0 : own;
         else if (mode >= 3) want = highest;
         if (want > own) top = static_cast<uint8_t>(static_cast<int8_t>(want));
-        if (mode == 4) bottom = static_cast<uint8_t>(static_cast<int8_t>(lowest));
+        if (mode >= 4) bottom = static_cast<uint8_t>(static_cast<int8_t>(lowest));
     }
     // Taking the basement stairs or leaving the house changes what must show: no waiting out an earlier fight
     // (user 2026-10-30: after leaving the basement only the ground floor showed for a while).
@@ -439,6 +477,7 @@ void keepTopFloor() {
     bool won = static_cast<uint8_t>(lot[0x14c]) == top && static_cast<uint8_t>(lot[0x14d]) == bottom &&
                *reinterpret_cast<uint32_t*>(lot + 0x150) == 2;
     if (!won) g_nextTopFloor = now + 5000;  // a higher-priority override holds it; try again later
+    if (below && g_basementMode >= 5) rebuildBasementWalls(lot, g_basementMode);
     ++g_topFloorFixes;
     if (g_topFloorFixes <= 5 || g_topFloorFixes % 100 == 0)
         LOG("Top floor #%llu: the game dropped walls-up / all floors (showing level %d, walls %u); %s (levels %d to %d)",

@@ -872,8 +872,8 @@ std::vector<Row> makeRows() {
                kView),
         flag(L"View near", L"Rooms in doorways stay whole", "body", "rooms_whole", true, kLive),  // gamefix.cpp
         flag(L"View near", L"Every room always drawn whole", "body", "rooms_all", true, kLive),  // gamefix.cpp
-        scriptNumber(L"View near", L"Basement view (0 own level, 1 +1, 2 to ground, 3 all above, 4 whole lot)", "body",
-                     "basement_view", 0, 0, 4, 1, L"%.0f"),  // gamefix.cpp keepTopFloor
+        scriptNumber(L"View near", L"Basement view (0 own level, 1 +1, 2 to ground, 3 all above, 4 whole lot, 5 +rebuild walls, 6 +reflag walls)", "body",
+                     "basement_view", 0, 0, 6, 1, L"%.0f"),  // gamefix.cpp keepTopFloor
         number(L"View mirrors", L"Mirrors reach in rooms (0 = game's)", "stereo", "mirror_far_inside", &Config::mirrorInterior, 0, 15,
                1, 1, L"%.0f m", kNextStart),
         number(L"View mirrors", L"Mirrors and water reach outdoors (0 = game's)", "stereo", "mirror_far_outside",
