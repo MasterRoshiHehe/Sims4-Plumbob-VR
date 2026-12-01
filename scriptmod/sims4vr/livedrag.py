@@ -39,8 +39,72 @@ def _start_live_drag(original, self, live_drag_object, start_system, *args, **kw
         native._log('livedrag: picking up {} refused (first person)'.format(live_drag_object))
 
 
+def _objects():
+    import services
+    for obj in services.object_manager().get_all():
+        comp = getattr(obj, 'live_drag_component', None)
+        if comp is not None:
+            yield comp
+
+
+def _set_can_live_drag(original, self, can_drag, *args, **kwargs):
+    """First person: the game's client is told no object can be live-dragged, so a laser click only opens the pie
+    menu (user 2026-12-01: the client still lifted small objects before the server's refusal reached it)."""
+    if not _blocked_quiet():
+        return original(self, can_drag, *args, **kwargs)
+    return original(self, False, *args, **kwargs)
+
+
+def _blocked_quiet():
+    try:
+        return not native.setting_flag('body', 'live_drag', False)
+    except Exception:
+        return True
+
+
+_swept = 0
+
+
+def sweep(force=False):
+    """First person: tell the client every object is not live-draggable (new objects too; ~every 2 s)."""
+    global _swept
+    import time
+    now = time.monotonic()
+    if not force and now - _swept < 2.0:
+        return
+    _swept = now
+    if not _blocked_quiet():
+        return
+    n = 0
+    for comp in _objects():
+        try:
+            if comp._can_live_drag:
+                comp._set_can_live_drag(False)
+                n += 1
+        except Exception:
+            pass
+    if n:
+        native._log('livedrag: {} objects told "not draggable" (first person)'.format(n))
+
+
+def release():
+    """Left first person: give every object the draggable flag its permissions say."""
+    n = 0
+    for comp in _objects():
+        try:
+            want = all(comp._permissions.values())
+            if want != comp._can_live_drag:
+                comp._set_can_live_drag(want)
+                n += 1
+        except Exception:
+            pass
+    native._log('livedrag: {} objects draggable again'.format(n))
+
+
 def _wrap():
     from server.client import Client
+    from objects.components.live_drag_component import LiveDragComponent
+    hooks.hook('livedrag', LiveDragComponent, '_set_can_live_drag', _set_can_live_drag, first_person_only=True)
     hooks.hook('livedrag', Client, 'start_live_drag', _start_live_drag, first_person_only=True)
 
 

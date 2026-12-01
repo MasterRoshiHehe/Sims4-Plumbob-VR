@@ -170,6 +170,11 @@ def enable():
         work.install()
     except Exception as e:
         native._log('work failed to start: {!r}'.format(e))
+    try:  # laser clicks never lift objects (livedrag.py)
+        from sims4vr import livedrag
+        livedrag.sweep(True)
+    except Exception as e:
+        native._log('livedrag sweep failed: {!r}'.format(e))
     sim = _active_sim()
     if sim is None:
         return None
@@ -200,6 +205,11 @@ def disable():
     _keep_still(None)
     if was_enabled:
         _walls_up(False)
+        try:
+            from sims4vr import livedrag
+            livedrag.release()
+        except Exception as e:
+            native._log('livedrag release failed: {!r}'.format(e))
 
 
 def _follow(sim):
@@ -217,6 +227,11 @@ def _follow(sim):
 
 def tick():
     if enabled:
+        try:
+            from sims4vr import livedrag
+            livedrag.sweep()
+        except Exception:
+            pass
         sim = _active_sim()
         if sim is not None:
             _follow(sim)
