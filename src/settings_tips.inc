@@ -107,6 +107,7 @@ const TipText kTips[] = {
     {"body.near_clip", L"How close things can get to your eyes before they disappear. Smaller shows more but can show insides of objects."},
     {"body.near_adaptive", L"Near clipping shrinks automatically when something is close to your face."},
     {"body.near_max", L"The largest near clipping the automatic mode may use."},
+    {"body.basement_view", L"Levels drawn while you are in a basement. 0: only yours (walls drawn, void above). 1-4: also levels above (sky/floors show; test whether basement walls stay drawn)."},
     {"body.rooms_all", L"Draws every room whole in first person, so things don't vanish after you pass a door. Off if it costs speed."},
     {"body.rooms_whole", L"Keeps rooms you stand next to in a doorway drawn completely, so walls don't blink out."},
     // Controls: moving / turning
