@@ -851,22 +851,37 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
 }
 
 // Developer probe helpers (Python: native.mem_read etc.). Reads never fault.
+#ifdef S4VR_PUBLIC
+// Public build: no developer probe and no script-side memory access.
+S4VR_API int s4vr_dev_probe() { return 0; }
+#else
 S4VR_API int s4vr_dev_probe() { return g_config.devProbe ? 1 : 0; }
+#endif
 
 S4VR_API unsigned long long s4vr_game_base() {
     return reinterpret_cast<unsigned long long>(GetModuleHandleW(nullptr));
 }
 
 S4VR_API int s4vr_mem_read(unsigned long long address, void* out, int size) {
+#ifdef S4VR_PUBLIC
+    (void)address; (void)out; (void)size;
+    return 0;
+#else
     SIZE_T read = 0;
     if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(address), out, size, &read)) return 0;
     return static_cast<int>(read);
+#endif
 }
 
 S4VR_API int s4vr_mem_write(unsigned long long address, const void* data, int size) {
+#ifdef S4VR_PUBLIC
+    (void)address; (void)data; (void)size;
+    return 0;
+#else
     SIZE_T written = 0;
     if (!WriteProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(address), data, size, &written)) return 0;
     return static_cast<int>(written);
+#endif
 }
 
 S4VR_API int s4vr_rtti_name(unsigned long long object, char* buffer, int size) {

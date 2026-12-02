@@ -34,6 +34,8 @@ def main():
             for name in files:
                 if not name.endswith('.py'):
                     continue
+                if name == 'probe.py' and os.environ.get('S4VR_PUBLIC') == '1':
+                    continue  # public build: no developer exec() probe
                 src = os.path.join(folder, name)
                 rel = os.path.relpath(src, SOURCE)
                 pyc = os.path.join(tmp, rel + 'c')

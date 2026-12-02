@@ -20,8 +20,7 @@ FetchContent_Declare(openxr
     SOURCE_SUBDIR headers-only)
 FetchContent_Declare(minhook
     GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
-    GIT_TAG master
-    GIT_SHALLOW TRUE
+    GIT_TAG 1e2fe868bfae031db0013b4a51b73bd294ec23d6  # pinned commit (was master)
     SOURCE_SUBDIR headers-only)
 # Dear ImGui (MIT): our own HUD (hud.cpp). Sources compiled in below.
 FetchContent_Declare(imgui
@@ -37,7 +36,8 @@ set(LOADER_DIR ${CMAKE_BINARY_DIR}/openxr_loader)
 if(NOT EXISTS ${LOADER_DIR}/x64/bin/openxr_loader.dll)
     file(DOWNLOAD
         https://github.com/KhronosGroup/OpenXR-SDK-Source/releases/download/release-${OPENXR_VERSION}/openxr_loader_windows-${OPENXR_VERSION}.zip
-        ${LOADER_ZIP} SHOW_PROGRESS STATUS LOADER_STATUS)
+        ${LOADER_ZIP} SHOW_PROGRESS STATUS LOADER_STATUS
+        EXPECTED_HASH SHA256=01c631aeabbfe0879540f77ef833416c532a20746285b494630160c23588b771)
     file(ARCHIVE_EXTRACT INPUT ${LOADER_ZIP} DESTINATION ${LOADER_DIR})
 endif()
 
@@ -159,8 +159,16 @@ set(S4VR_BUILD_VERSION "dev" CACHE STRING "Version string written to the log")
 set(S4VR_BUILD_COMMIT "none" CACHE STRING "Git commit written to the log")
 # tools/release.sh --public: Developer options (the debug menu's testing rows) default to off; otherwise on.
 option(S4VR_PUBLIC "Public release build" OFF)
+# Sims Forever (launches Sims 1, loads a DLL into it, global keyboard/mouse hooks): never in public builds.
+option(S4VR_SIMS_FOREVER "Compile Sims Forever (experimental, see SIMS-FOREVER.md)" OFF)
+if(S4VR_PUBLIC AND S4VR_SIMS_FOREVER)
+    message(FATAL_ERROR "S4VR_SIMS_FOREVER cannot be combined with S4VR_PUBLIC")
+endif()
 if(S4VR_PUBLIC)
     target_compile_definitions(sims4vr PRIVATE S4VR_PUBLIC=1)
+endif()
+if(NOT S4VR_SIMS_FOREVER)
+    target_compile_definitions(sims4vr PRIVATE S4VR_NO_SIMS_FOREVER=1)
 endif()
 target_compile_definitions(sims4vr PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     S4VR_BUILD_VERSION="${S4VR_BUILD_VERSION}" S4VR_BUILD_COMMIT="${S4VR_BUILD_COMMIT}")
@@ -193,14 +201,17 @@ add_custom_command(TARGET sims4vr POST_BUILD
             ${PACKAGE_DIR}/sims4vr_nofade.package
     # The Linear Scrumboard CC object (GLA-125; needs numpy + Pillow).
     COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/cc/build_corkboard.py ${PACKAGE_DIR}/sims4vr_linearscrumboard.package
-    COMMAND ${CMAKE_COMMAND} -E touch ${PACKAGE_DIR}/sims4vr_probe.py)
+    )
+if(NOT S4VR_PUBLIC)  # developer probe file only in dev builds
+    add_custom_command(TARGET sims4vr POST_BUILD COMMAND ${CMAKE_COMMAND} -E touch ${PACKAGE_DIR}/sims4vr_probe.py)
+endif()
 
 # Sims Forever's 32-bit parts (Sims 1 is 32-bit): sf_launch.exe and sf_hook.dll.
 find_program(I686_GXX i686-w64-mingw32-g++)
-if(I686_GXX)
+if(I686_GXX AND S4VR_SIMS_FOREVER)
     add_custom_command(TARGET sims4vr POST_BUILD
         COMMAND sh ${CMAKE_SOURCE_DIR}/tools/build_simsforever.sh ${PACKAGE_DIR})
-else()
+elseif(S4VR_SIMS_FOREVER)
     message(WARNING "No i686-w64-mingw32-g++: Sims Forever's sf_launch.exe / sf_hook.dll are not built")
 endif()
 

@@ -1,0 +1,45 @@
+# Public release build: runs when a version tag (vX.Y.Z) is pushed.
+# Builds with tools/release.sh --public (no developer probe, no Sims Forever), publishes SHA256SUMS.txt and a
+# signed GitHub build-provenance attestation, so anyone can check the zip came from this tag's source:
+#   gh attestation verify sims4vr-<version>.zip --repo MasterRoshiHehe/Sims4VR
+name: release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.7' }   # the game only loads Python 3.7 bytecode
+      - name: Toolchain
+        run: |
+          echo "PY37=$(which python3.7 || which python)" >> "$GITHUB_ENV"
+          sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 cmake python3-numpy python3-pil
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix || true
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix || true
+      - name: Build (public)
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          bash tools/release.sh --public --version "$VER" --thread ci
+          cd "release/v$VER"
+          zip -r "../../sims4vr-$VER.zip" sims4vr
+          cp sims4vr/SHA256SUMS.txt ../../SHA256SUMS.txt
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: |
+            sims4vr-${{ env.VER }}.zip
+            SHA256SUMS.txt
+      - name: Draft release (you publish it after testing)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sha256sum "sims4vr-$VER.zip" >> SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" \
+            --notes "Built from tag $GITHUB_REF_NAME by GitHub Actions. Verify: gh attestation verify sims4vr-$VER.zip --repo ${{ github.repository }}" \
+            "sims4vr-$VER.zip" SHA256SUMS.txt

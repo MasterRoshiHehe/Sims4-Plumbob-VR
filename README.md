@@ -48,6 +48,19 @@ switch back to the normal game camera in VR.
 Settings live in `sims4vr.ini`. The in-headset debug menu (B) writes your changes to
 `sims4vr_user.ini`, which wins over `sims4vr.ini`. Delete it to go back to the defaults.
 
+## What this mod touches on your PC
+
+Mods that hook a closed game look like malware to scanners, so, plainly (details in [SECURITY.md](SECURITY.md)):
+
+- It runs inside The Sims 4: hooks the game's own functions and Direct3D 11 to draw in your headset, and reads/patches
+  **the game's own memory only**. It never touches another program.
+- Files: its own mod folder (DLL, ini, logs) and the game's `Documents` folder. No registry, no admin rights.
+- Internet: **none** in the download. No telemetry, no updates, no downloads.
+- Not included in the download: the developer probe and the experimental "Sims Forever" feature
+  ([how to set it up yourself](SIMS-FOREVER.md)). The author's Linear board is off by default.
+- Every release lists SHA-256 hashes (`SHA256SUMS.txt`) and a GitHub build attestation, so you can check the zip was
+  built from the tagged source. The DLL is unsigned; expect SmartScreen warnings and read the code if unsure.
+
 ## Building from source
 
 The mod is cross-compiled on Linux with MinGW-w64 (posix threads) and CMake. The script mod
@@ -59,7 +72,8 @@ cmake --build build -j
 ```
 
 The output folder `build/package/sims4vr/` is the ready-to-run mod. OpenXR SDK, MinHook and
-Dear ImGui are downloaded by CMake.
+Dear ImGui are downloaded by CMake (pinned versions, the OpenXR loader is hash-checked).
+Public release flavour: `bash tools/release.sh --public` (see SECURITY.md).
 
 ## Layout
 

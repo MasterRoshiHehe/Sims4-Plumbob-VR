@@ -45,7 +45,13 @@ def _wrap(name, playing):
         if not playing:
             steps = [('body', 'disable'), ('controls', 'stop')]
         else:
-            steps = [('probe', 'start'), ('controls', 'start')]
+            steps = [('controls', 'start')]
+            try:  # developer probe: absent from public builds
+                import importlib.util
+                if importlib.util.find_spec('sims4vr.probe') is not None:
+                    steps.insert(0, ('probe', 'start'))
+            except Exception:
+                pass
         for module, call in steps:  # each on its own: one failing doesn't block the rest
             try:
                 getattr(__import__('sims4vr.' + module, fromlist=[call]), call)()
