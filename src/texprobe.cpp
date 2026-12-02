@@ -108,7 +108,8 @@ uint64_t __fastcall innerHook(uint64_t a, uint64_t b, uint64_t c, uint64_t d) {
 
 void install(bool on) {
     if (!on) return;
-    if (!gameaddr::recognised() || gameaddr::dx9()) {
+    // kOuter/kInner are 1.128 addresses outside the table: only run on that exact exe.
+    if (!gameaddr::recognised() || gameaddr::dx9() || gameaddr::exeStamp() != 0x6aa08454) {
         LOGT("texprobe", "Texture probe: game build not recognised; off");
         return;
     }
