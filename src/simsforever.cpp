@@ -127,6 +127,10 @@ bool sims1Alive() {
 }
 
 void launch(const std::wstring& exe, const std::wstring& args) {
+#ifdef S4VR_NO_SIMS_FOREVER
+    (void)exe; (void)args;  // public build: Sims Forever (process launch + input hooks) is not compiled in
+    return;
+#endif
     if (!mapShared()) return;
     if (sims1Alive()) return;
     if (g_launcher && WaitForSingleObject(g_launcher, 0) == WAIT_TIMEOUT) return;  // starting
@@ -283,8 +287,10 @@ DWORD WINAPI hookThread(void*) {
             HMODULE self = nullptr;
             GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                reinterpret_cast<LPCWSTR>(&hookThread), &self);
+#ifndef S4VR_NO_SIMS_FOREVER
             g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, mouseProc, self, 0);
             g_keyHook = SetWindowsHookExW(WH_KEYBOARD_LL, keyProc, self, 0);
+#endif
             LOG("Sims Forever: your mouse and keyboard go to Sims 1 (%s)", g_mouseHook && g_keyHook ? "locked" : "hooks failed");
         } else if (msg.message == WM_APP + 2 && g_mouseHook) {
             UnhookWindowsHookEx(g_mouseHook);
@@ -377,12 +383,15 @@ std::string iniValue(const char* section, const char* key, const char* def) {
 }  // namespace
 
 bool available() {
+#ifdef S4VR_NO_SIMS_FOREVER
+    return false;
+#endif
     static ULONGLONG checked = 0;
     static bool yes = false;
     const ULONGLONG now = GetTickCount64();
     if (checked && now - checked < 2000) return yes;
     checked = now;
-    const std::string on = iniValue("simsforever", "on", "1");
+    const std::string on = iniValue("simsforever", "on", "0");
     std::wstring exe = widen(iniValue("simsforever", "sims1_path", "").c_str());
     yes = on != "0" && on != "false" && on != "off" && on != "no" && !exe.empty() &&
           GetFileAttributesW(exe.c_str()) != INVALID_FILE_ATTRIBUTES;

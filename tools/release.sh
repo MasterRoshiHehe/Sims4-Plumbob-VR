@@ -3,6 +3,7 @@
 #   tools/release.sh [--thread NAME] [--dry-run] [--no-dll] [--allow-dirty]
 #   --dry-run     checks + packaging into release/.dry/ (no version claimed, no tag, no commit needed)
 #   --no-dll      skip the CMake build, reuse the DLL/exe files of the newest release
+#   --version X.Y.Z  use this version instead of claiming the next one (CI builds of a pushed tag)
 #   --public      public release: debug menu "Developer options" default off (dev builds: on)
 #   --allow-dirty build even with uncommitted changes (the version line then says "+dirty")
 # Env: PY37 (Python 3.7 for the .ts4script; default python3.7 / python3), BUILD_DIR (default build-release).
@@ -10,9 +11,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-THREAD=""; DRY=0; NODLL=0; DIRTY=0; PUBLIC=OFF
+THREAD=""; FORCEVER=""; DRY=0; NODLL=0; DIRTY=0; PUBLIC=OFF
 while [ $# -gt 0 ]; do case "$1" in
-  --thread) THREAD="$2"; shift;; --dry-run) DRY=1;; --no-dll) NODLL=1;; --allow-dirty) DIRTY=1;; --public) PUBLIC=ON;;
+  --thread) THREAD="$2"; shift;; --version) FORCEVER="$2"; shift;; --dry-run) DRY=1;; --no-dll) NODLL=1;; --allow-dirty) DIRTY=1;; --public) PUBLIC=ON;;
   *) echo "unknown option $1" >&2; exit 2;; esac; shift; done
 
 REL="$ROOT/release"; mkdir -p "$REL"
@@ -49,7 +50,7 @@ LAST="$( { ls "$REL" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'; git tag -l 'v[0-9]*'
 PREV="$LAST"
 if [ $DRY = 1 ]; then VER="${LAST#v}+dry"; OUT="$REL/.dry"; rm -rf "$OUT"; mkdir -p "$OUT"
 else
-  VER="${LAST#v}"; VER="${VER%.*}.$(( ${VER##*.} + 1 ))"; OUT="$REL/v$VER"
+  VER="${LAST#v}"; VER="${VER%.*}.$(( ${VER##*.} + 1 ))"; [ -n "$FORCEVER" ] && VER="$FORCEVER"; OUT="$REL/v$VER"
   mkdir "$OUT"                          # fails if somebody already holds it
 fi
 echo "version $VER commit $COMMIT"
@@ -66,16 +67,19 @@ else
     DEPS="-DFETCHCONTENT_SOURCE_DIR_OPENXR=$S4VR_DEPS/openxr -DFETCHCONTENT_SOURCE_DIR_MINHOOK=$S4VR_DEPS/minhook -DFETCHCONTENT_SOURCE_DIR_IMGUI=$S4VR_DEPS/imgui"
     [ -d "$B/openxr_loader" ] || { mkdir -p "$B"; cp -r "$S4VR_DEPS/openxr_loader" "$B/"; cp "$S4VR_DEPS"/openxr_loader_windows-*.zip "$B/"; }
   fi
-  cmake -S . -B "$B" $DEPS -DCMAKE_TOOLCHAIN_FILE="$ROOT/tools/mingw-toolchain.cmake" -DCMAKE_BUILD_TYPE=Release \
+  SF=ON; [ "$PUBLIC" = ON ] && SF=OFF   # Sims Forever (injection + input hooks) only in dev builds
+  cmake -S . -B "$B" $DEPS -DS4VR_SIMS_FOREVER="$SF" -DCMAKE_TOOLCHAIN_FILE="$ROOT/tools/mingw-toolchain.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DS4VR_BUILD_VERSION="$VER" -DS4VR_BUILD_COMMIT="$COMMIT" -DS4VR_PUBLIC="$PUBLIC" >/dev/null
   cmake --build "$B" -j"$(nproc)" --target sims4vr
   cp "$B"/package/sims4vr/*.dll "$B"/package/sims4vr/*.exe "$B"/package/sims4vr/*.package "$PKG/" 2>/dev/null || true
   cp "$B/sims4vr.map" "$OUT/"
 fi
 
+[ "$PUBLIC" = ON ] && rm -f "$PKG/sf_hook.dll" "$PKG/sf_launch.exe" "$PKG/sims4vr_probe.py"   # never in a public zip
+
 # 4. Script mod (needs real Python 3.7 for the .pyc) and ini.
 if "$PYBIN" -c 'import sys; sys.exit(sys.version_info[:2]!=(3,7))'; then
-  S4VR_BUILD_VERSION="$VER" S4VR_BUILD_COMMIT="$COMMIT" "$PYBIN" -I tools/build_scriptmod.py "$PKG" >/dev/null
+  S4VR_PUBLIC=$([ "$PUBLIC" = ON ] && echo 1 || echo 0) S4VR_BUILD_VERSION="$VER" S4VR_BUILD_COMMIT="$COMMIT" "$PYBIN" -I tools/build_scriptmod.py "$PKG" >/dev/null
 else
   [ $DRY = 1 ] && echo "dry run: no Python 3.7, .ts4script not packaged" || { echo "Python 3.7 required (set PY37)" >&2; exit 1; }
 fi
@@ -90,4 +94,7 @@ cp config/sims4vr.ini "$PKG/sims4vr.ini"
   if git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then git log --oneline "$PREV..HEAD"; else git log --oneline -20; fi
 } > "$OUT/CHANGES.txt"
 if [ $DRY = 0 ]; then git tag "v$VER" 2>/dev/null || echo "tag v$VER exists"; fi
+# 6. Checksums of everything shipped (public builds: published with the release).
+( cd "$PKG" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
+echo "SHA256SUMS.txt: $(wc -l < "$PKG/SHA256SUMS.txt") files"
 echo "built $OUT (not installed)"
