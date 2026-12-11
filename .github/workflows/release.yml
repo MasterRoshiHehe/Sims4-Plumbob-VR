@@ -1,7 +1,7 @@
 # Public release build: runs when a version tag (vX.Y.Z) is pushed.
 # Builds with tools/release.sh --public (no developer probe, no Sims Forever), publishes SHA256SUMS.txt and a
 # signed GitHub build-provenance attestation, so anyone can check the zip came from this tag's source:
-#   gh attestation verify sims4vr-<version>.zip --repo MasterRoshiHehe/Sims4VR
+#   gh attestation verify sims4vr-<version>.zip --repo MasterRoshiHehe/Sims4-Plumbob-VR
 name: release
 on:
   push:

@@ -2,7 +2,7 @@
 
 # Plumbob VR
 
-_Formerly Sims4VR. Internal file names (`sims4vr.dll`, `sims4vr.ini`, `Mods/sims4vr/`) are unchanged._
+_Formerly Sims4VR (repo: Sims4-Plumbob-VR). Internal file names (`sims4vr.dll`, `sims4vr.ini`, `Mods/sims4vr/`) are unchanged._
 
 A full 6DoF virtual reality mod for The Sims 4 (PC, DirectX 11). You play in first person
 inside your Sim's body: walk with the stick, use your own hands to reach, touch and pick things,
