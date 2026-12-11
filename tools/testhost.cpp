@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpszClassName = L"sims4vr_testhost";
     RegisterClassW(&wc);
-    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Sims4VR test host", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 100, 100,
+    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Plumbob VR test host", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 100, 100,
                               1280, 720, nullptr, nullptr, wc.hInstance, nullptr);
 
     DXGI_SWAP_CHAIN_DESC desc{};

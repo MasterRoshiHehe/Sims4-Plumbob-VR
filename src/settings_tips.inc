@@ -431,7 +431,7 @@ const TipText kTips[] = {
     {"phone.notes_live_player", L"Household and game notifications (the green ones, like bills and events). Off: phone only."},
     {"phone.notes_live_sim", L"Notifications about a Sim (moods, socials, skills). Off: phone only."},
     {"phone.notes_live_mod", L"Notifications raised by mods other than ours. Off: phone only."},
-    {"phone.notes_live_claude", L"Notifications raised by our mods (Sims 4 VR, Performance, ...). Off: phone only."},
+    {"phone.notes_live_claude", L"Notifications raised by our mods (Plumbob VR, Performance, ...). Off: phone only."},
     {"phone.notes_hide_startup", L"While a lot loads, mods' 'I'm working' notices go to the phone only, not in front of you."},
     {"phone.notes_startup_seconds", L"How long after a lot loads the mods' notices count as loading ones."},
     {"phone.notes_sound_phone", L"A notification that skips the popup plays its sound from the phone (your hand while it is out, else your hip). Off: silent."},

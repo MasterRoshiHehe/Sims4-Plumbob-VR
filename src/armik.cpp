@@ -4100,7 +4100,7 @@ void saveGameGrip() {
         return;
     }
     std::fprintf(f,
-                 "; Sims4VR: how the game's own TV remote animation holds the remote, learned in first person.\n"
+                 "; Plumbob VR: how the game's own TV remote animation holds the remote, learned in first person.\n"
                  "; Delete this file to learn it again the next time your Sim uses a remote.\n[remote]\nside = %d\n"
                  "prop = %.5f %.5f %.5f %.6f %.6f %.6f %.6f\n",
                  g.side, g.p.x, g.p.y, g.p.z, g.q.x, g.q.y, g.q.z, g.q.w);

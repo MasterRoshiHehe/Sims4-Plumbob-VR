@@ -162,7 +162,7 @@ def set_color(index):
         path = _choices_path()
         if path:
             with open(path, 'w', encoding='utf-8') as f:
-                f.write('; Phone wallpaper picked on the Sims4VR phone, per Sim (sim id#background = picture instance)\n')
+                f.write('; Phone wallpaper picked on the Plumbob VR phone, per Sim (sim id#background = picture instance)\n')
                 for sim_id, image in sorted(choices.items()):
                     f.write('{}#background = {}\n'.format(sim_id, image))
     except Exception as e:
