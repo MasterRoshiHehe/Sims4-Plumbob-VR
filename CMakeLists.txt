@@ -117,6 +117,7 @@ add_library(sims4vr SHARED
     src/simsforever.cpp
     src/claudescreen.cpp
     src/linearboard.cpp
+    src/linearboard_stub.cpp
     src/discordaudio.cpp
     src/simsforever_sound.cpp
     src/sharpen.cpp
@@ -175,7 +176,10 @@ target_compile_definitions(sims4vr PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE 
 # No d3d11: its functions come from System32 at runtime (d3d11_hook.cpp), so a d3d11.dll
 # overlay in the game folder is never loaded on the mod's account.
 # winhttp crypt32 gdiplus: the Linear board (linearboard.cpp: HTTPS to Linear, the key kept encrypted, its drawing).
-target_link_libraries(sims4vr PRIVATE dxgi ole32 windowscodecs gdi32 pdh winmm winhttp crypt32 gdiplus)
+target_link_libraries(sims4vr PRIVATE dxgi ole32 windowscodecs gdi32 pdh winmm gdiplus)
+if(NOT S4VR_PUBLIC)  # public builds have no network/DPAPI code (linearboard_stub.cpp)
+    target_link_libraries(sims4vr PRIVATE winhttp crypt32)
+endif()
 if(MSVC)
     target_compile_options(sims4vr PRIVATE /W4 /permissive-)
     set_property(TARGET sims4vr PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

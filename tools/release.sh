@@ -84,6 +84,8 @@ else
   [ $DRY = 1 ] && echo "dry run: no Python 3.7, .ts4script not packaged" || { echo "Python 3.7 required (set PY37)" >&2; exit 1; }
 fi
 cp config/sims4vr.ini "$PKG/sims4vr.ini"
+# Plain-text trust files, readable without opening the DLL (Nexus/community expectations).
+cp tools/README-INSTALL.txt LICENSE SECURITY.md THIRD-PARTY-NOTICES.md "$PKG/"
 # The user's own touch sounds (foleyaudio.cpp), local only (sounds/ is not in git).
 [ -d sounds ] && cp -r sounds "$PKG/sounds"
 # Ringtones ship as the converted WAVs only (the DLL reads sounds\ringtones\*.wav, name order: bustin, outin).

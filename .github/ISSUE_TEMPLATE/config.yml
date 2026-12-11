@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Is this safe? (what the mod touches, hashes)
+    url: https://github.com/MasterRoshiHehe/Sims4VR/blob/main/SECURITY.md
+    about: Read this first if a scanner flagged the DLL.

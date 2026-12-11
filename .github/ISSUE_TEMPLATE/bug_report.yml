@@ -1,0 +1,21 @@
+name: Bug report
+description: Something does not work in the headset
+body:
+  - type: input
+    id: version
+    attributes: { label: Mod version (from the release zip name or the in-game menu), placeholder: "0.14.0" }
+    validations: { required: true }
+  - type: input
+    id: game
+    attributes: { label: Game version (main menu, bottom corner), placeholder: "1.130.60.1030" }
+    validations: { required: true }
+  - type: input
+    id: headset
+    attributes: { label: Headset and runtime, placeholder: "Quest 3, Virtual Desktop (VDXR)" }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, and what did you expect? }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes: { label: "Log (Mods/sims4vr/sims4vr.log). Open it and check for personal info before pasting." }

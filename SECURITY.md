@@ -14,8 +14,8 @@ and why. Everything is open source and 100% AI-written (by Claude); read it befo
 ## What is NOT in the public download
 - **Developer probe** (runs a script file and can write game memory): compiled out (`S4VR_PUBLIC`), off in the ini.
 - **Sims Forever** (launches Sims 1, loads a DLL into it, global keyboard/mouse hook): see `SIMS-FOREVER.md`.
-- **Linear board** (talks to api.linear.app with your personal key): off by default; it is the author's project-board
-  tool, the only feature that uses the internet.
+- **Linear board** (talks to api.linear.app with your personal key): the author's project-board tool, the only code that
+  uses the internet. Compiled out of public builds (the DLL has no network or WinHTTP code).
 
 ## Verify a download
 Each release has `SHA256SUMS.txt` and a build attestation tying the zip to this repository's tag:

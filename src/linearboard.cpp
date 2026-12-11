@@ -1,5 +1,8 @@
 #include "linearboard.h"
 
+// Public builds (S4VR_PUBLIC) compile the Linear board out: no WinHTTP, no network code, no DPAPI. See linearboard_stub.cpp.
+#ifndef S4VR_PUBLIC
+
 #include <windows.h>
 #include <objidl.h>
 #include <wincrypt.h>
@@ -1872,3 +1875,4 @@ void pointer(float u, float v, int buttons) {
 }
 
 }  // namespace s4vr::linearboard
+#endif  // !S4VR_PUBLIC
