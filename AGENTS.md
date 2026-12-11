@@ -1,4 +1,4 @@
-# The Sims 4 VR mod
+# The Plumbob VR mod
 
 Adds 6DoF VR to The Sims 4 (EA Sims 3/4 engine, DirectX 11 only, TS4_x64.exe; Python 3.7 scripting) for Quest 3 via Virtual Desktop (VDXR/OpenXR).
 Project scope: first-person free-controller VR, single player, free mod; no game files shipped. See RESEARCH.md.

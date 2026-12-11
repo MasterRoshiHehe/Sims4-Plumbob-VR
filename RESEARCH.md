@@ -1,4 +1,4 @@
-# Research: The Sims 4 VR mod (kit research pass, 2026-11-26)
+# Research: The Plumbob VR mod (kit research pass, 2026-11-26)
 
 Retrospective pass: the mod already exists (v0.13.x). This records what is known, with sources, and what the kit says is missing. Detailed notes live on the project drive (docs/, re/) and Linear team GLA; they are not in this repo.
 

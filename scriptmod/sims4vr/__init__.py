@@ -1,4 +1,4 @@
-# Sims4VR script mod. Importing the package loads the native DLL and registers
+# Plumbob VR script mod. Importing the package loads the native DLL and registers
 # the vr.* cheat console commands. Target: the game's embedded Python 3.7.
 from sims4vr import native
 

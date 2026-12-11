@@ -97,7 +97,7 @@ Live = sims4.commands.CommandType.Live
 def vr_start(_connection=None):
     output = sims4.commands.CheatOutput(_connection)
     error = native.start()
-    output(error or 'Sims4VR started. Put on your headset.')
+    output(error or 'Plumbob VR started. Put on your headset.')
 
 
 @sims4.commands.Command('vr.recenter', command_type=Live)

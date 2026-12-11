@@ -242,7 +242,7 @@ def _everyone_feels(love):
         count, 'love' if love else 'hate', romanced))
 
 
-# Sims4VR menu > Other mods > Claude Performance: actions 70-76 (that mod's own console commands;
+# Plumbob VR menu > Other mods > Claude Performance: actions 70-76 (that mod's own console commands;
 # it shows each answer as a game notification).
 _PERF_COMMANDS = ('perf.status', 'perf.freeze on', 'perf.freeze off', 'perf.log on', 'perf.log off',
                   'perf.profile 30', 'perf.profile 60')

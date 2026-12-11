@@ -106,7 +106,7 @@ void writeFile() {
     if (g_dir.empty()) return;
     std::string out;
     char buf[600];
-    out += "Sims4VR patch report (rewritten as the game runs; the same lines are in sims4vr.log)\n";
+    out += "Plumbob VR patch report (rewritten as the game runs; the same lines are in sims4vr.log)\n";
     std::snprintf(buf, sizeof(buf), "sims4vr v%s commit %s, table for game %s (stamp %08x)\n\n", S4VR_BUILD_VERSION,
                   S4VR_BUILD_COMMIT, addrs::gameVersion(), addrs::tableStamp());
     out += buf;
