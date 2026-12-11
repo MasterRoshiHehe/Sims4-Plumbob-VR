@@ -86,7 +86,7 @@ struct Page {
     int mod = -1;           // another mod's page (othermods::Mod): it and its pages show only while that mod is loaded
 };
 const Page kFixedPages[] = {
-    {L"", L"Sims4VR", nullptr},
+    {L"", L"Plumbob VR", nullptr},
     {L"Testing", L"Testing cheats", L""},
     {L"Logging", L"Logging (testing)", L"Options"},
     // Options: the five categories (user 2026-10-23: the menu got hard to navigate).
@@ -2009,8 +2009,8 @@ bool safeFormat(const std::wstring& f) {
 // Another mod's menu export (othermods::menu, Integrated Body Physics'
 // docs/MENU-EXPORT.md; user 2026-10-17 16:09Z): its pages and rows join ours
 // the first time the menu opens with that mod loaded, so its layout changes
-// with no Sims4VR build. Rows flagged novr (only without VR), key rows (its
-// keyboard hotkey, off while Sims4VR is loaded) and kinds or flags we don't
+// with no Plumbob VR build. Rows flagged novr (only without VR), key rows (its
+// keyboard hotkey, off while Plumbob VR is loaded) and kinds or flags we don't
 // know are left out.
 bool mergeMenu(othermods::Mod mod, const wchar_t* prefix) {
     const wchar_t* text = othermods::menu(mod);
@@ -2854,7 +2854,7 @@ void save(const std::wstring& path, const std::vector<Entry>& entries) {
         HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file != INVALID_HANDLE_VALUE) {
             const char header[] =
-                "; Sims4VR: what you changed in the headset's settings menu (B). These win over\r\n"
+                "; Plumbob VR: what you changed in the headset's settings menu (B). These win over\r\n"
                 "; sims4vr.ini; delete a line (or this file) to use sims4vr.ini's value again.\r\n\r\n";
             DWORD written = 0;
             WriteFile(file, header, sizeof(header) - 1, &written, nullptr);

@@ -1338,7 +1338,7 @@ PyMethodDef methods[] = {
     {nullptr, nullptr, 0, nullptr},
 };
 
-PyModuleDef moduleDef = {{{1, nullptr}, nullptr, 0, nullptr}, "_sims4vr", "Sims4VR native bridge", -1, methods,
+PyModuleDef moduleDef = {{{1, nullptr}, nullptr, 0, nullptr}, "_sims4vr", "Plumbob VR native bridge", -1, methods,
                          nullptr, nullptr, nullptr, nullptr};
 
 }  // namespace

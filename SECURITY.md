@@ -19,7 +19,7 @@ and why. Everything is open source and 100% AI-written (by Claude); read it befo
 
 ## Verify a download
 Each release has `SHA256SUMS.txt` and a build attestation tying the zip to this repository's tag:
-`gh attestation verify sims4vr-X.Y.Z.zip --repo MasterRoshiHehe/Sims4VR`
+`gh attestation verify sims4vr-X.Y.Z.zip --repo MasterRoshiHehe/Sims4-Plumbob-VR`
 The DLL is not code-signed, so Windows SmartScreen / Defender may warn; a first VirusTotal upload commonly shows a few
 generic detections for hooking mods. Each release page links its VirusTotal report.
 

@@ -213,7 +213,7 @@ def _make_prop():
         # The phone in your left hand, or no hand frame yet: no prop (it would hang empty in the right hand).
         _log('no right-hand frame from the DLL (phone in the left hand?): no game phone for mirrors')
         try:
-            phone.destroy(source=phone, cause='Sims4VR phone: no hand frame')
+            phone.destroy(source=phone, cause='Plumbob VR phone: no hand frame')
         except Exception:
             pass
         return
@@ -224,7 +224,7 @@ def _make_prop():
     except Exception as e:
         _log('putting the phone in the hand failed: {!r}'.format(e))
         try:
-            phone.destroy(source=phone, cause='Sims4VR phone: no hand')
+            phone.destroy(source=phone, cause='Plumbob VR phone: no hand')
         except Exception:
             pass
         return
@@ -238,7 +238,7 @@ def _remove_prop():
     phone, _phone, _sim = _phone, None, None
     if phone is not None:
         try:
-            phone.destroy(source=phone, cause='Sims4VR phone put away')
+            phone.destroy(source=phone, cause='Plumbob VR phone put away')
         except Exception as e:
             _log('putting the phone away failed: {!r}'.format(e))
 

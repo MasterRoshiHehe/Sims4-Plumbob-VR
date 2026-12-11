@@ -208,8 +208,8 @@ bool init(const std::wstring& moduleDir, const Config& config) {
     if (wantHands) enabled.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     if (wantHands && hasHandSource) enabled.push_back(XR_EXT_HAND_TRACKING_DATA_SOURCE_EXTENSION_NAME);
     XrInstanceCreateInfo info{XR_TYPE_INSTANCE_CREATE_INFO};
-    std::strcpy(info.applicationInfo.applicationName, "Sims4VR");
-    std::strcpy(info.applicationInfo.engineName, "Sims4VR");
+    std::strcpy(info.applicationInfo.applicationName, "Plumbob VR");
+    std::strcpy(info.applicationInfo.engineName, "Plumbob VR");
     info.applicationInfo.applicationVersion = 1;
     info.applicationInfo.apiVersion = XR_API_VERSION_1_0;
     info.enabledExtensionCount = static_cast<uint32_t>(enabled.size());
