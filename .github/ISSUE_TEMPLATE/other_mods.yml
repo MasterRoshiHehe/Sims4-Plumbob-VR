@@ -1,0 +1,11 @@
+name: Mod conflict or install problem
+description: The mod does not load, or clashes with another mod
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What did you do and what do you see? Which other script mods are installed? }
+    validations: { required: true }
+  - type: input
+    id: game
+    attributes: { label: Game version }
+    validations: { required: true }

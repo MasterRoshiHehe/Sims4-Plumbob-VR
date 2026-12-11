@@ -1223,12 +1223,14 @@ std::vector<Row> makeRows() {
         scriptNumber(L"Menus pickers", L"Discord screen: pictures a second", "discord", "fps", 30, 5, 60, 5, L"%.0f"),
         scriptNumber(L"Menus pickers", L"Discord screen: widest picture", "discord", "max_width", 1920, 640, 3840, 160,
                      L"%.0f px"),
+#ifndef S4VR_PUBLIC  // the Linear board is compiled out of public builds (linearboard_stub.cpp)
         flag(L"Menus pickers", L"Open Linear board on screens", "linear", "on", true, kLive),  // linearboard.py
         scriptNumber(L"Menus pickers", L"Linear board: refresh every", "linear", "poll", 20, 10, 120, 5, L"%.0f s"),
         scriptNumber(L"Menus pickers", L"Linear board: Done shows last", "linear", "done_days", 14, 0, 60, 1, L"%.0f days"),
         flag(L"Menus pickers", L"Linear board: Canceled column", "linear", "canceled", false, kLive),
         flag(L"Menus pickers", L"Linear scrumboard on wall art", "linear", "cork", true, kLive),
         scriptNumber(L"Menus pickers", L"Linear board: picture width", "linear", "width", 1920, 1280, 3840, 320, L"%.0f px"),
+#endif
         flag(L"Menus popups", L"Other Sims' decisions: picked at random", "ui", "others_decide", true, kLive),  // objmenu.py
         number(L"Menus popups", L"Popup distance", "ui", "popup_distance", &Config::popupDistance, 0.4f, 1.5f, 0.05f, 100,
                L"%.0f cm"),

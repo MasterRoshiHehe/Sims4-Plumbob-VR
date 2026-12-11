@@ -33,7 +33,7 @@ switch back to the normal game camera in VR.
 ## Requirements
 
 - The Sims 4 on PC, **DirectX 11** (the main menu shows "DX11" next to the version).
-  Supported game version: 1.128.90.1030. Other versions turn off the features that need game addresses.
+  Supported game version: 1.130.60.1030. Other versions turn off the features that need game addresses.
 - An OpenXR headset runtime. Tested on Quest 3 with Virtual Desktop (VDXR). SteamVR and Quest Link
   should work but are not tested right now.
 - Script mods enabled in the game (Options > Game Options > Other).
@@ -57,7 +57,7 @@ Mods that hook a closed game look like malware to scanners, so, plainly (details
 - Files: its own mod folder (DLL, ini, logs) and the game's `Documents` folder. No registry, no admin rights.
 - Internet: **none** in the download. No telemetry, no updates, no downloads.
 - Not included in the download: the developer probe and the experimental "Sims Forever" feature
-  ([how to set it up yourself](SIMS-FOREVER.md)). The author's Linear board is off by default.
+  ([how to set it up yourself](SIMS-FOREVER.md)). The author's Linear board (the only network code) is compiled out.
 - Every release lists SHA-256 hashes (`SHA256SUMS.txt`) and a GitHub build attestation, so you can check the zip was
   built from the tagged source. The DLL is unsigned; expect SmartScreen warnings and read the code if unsure.
 
